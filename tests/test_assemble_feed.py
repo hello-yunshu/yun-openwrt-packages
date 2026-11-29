@@ -19,8 +19,18 @@ SPEC.loader.exec_module(assemble_feed)
 class AssembleFeedTests(unittest.TestCase):
     def fixture_identity(self, package):
         lock = json.loads((assemble_feed.ROOT / "metadata/source-lock.json").read_text())
+        support = json.loads((assemble_feed.ROOT / "metadata/mainstream-support.json").read_text())
         item = lock.get("rillRuntime", {}) if package == "rill-runtime" else lock.get("packages", {}).get(package, {})
-        return item.get("releaseTag") or item.get("ref") or "fixture-sha", item.get("packageVersion") or "1.0"
+        local_revision = support.get("packages", {}).get(package, {}).get("localRevision")
+        version = (
+            f"{item.get('packageVersion')}.{local_revision}"
+            if local_revision
+            else item.get("packageVersion") or "1.0"
+        )
+        return (
+            item.get("releaseTag") or item.get("ref") or "fixture-sha",
+            version,
+        )
 
     def test_stages_only_the_complete_matrix_under_release_scoped_paths(self):
         with tempfile.TemporaryDirectory() as tmp:

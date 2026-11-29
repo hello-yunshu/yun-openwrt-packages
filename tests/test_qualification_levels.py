@@ -164,26 +164,34 @@ class QualificationLevelTests(unittest.TestCase):
         self.assertEqual(counts["build-verified"], 99)
         self.assertEqual(counts["pending"], 0)
 
-    def test_local_release_accepts_one_to_ninety_nine(self):
-        # 1-99 keeps upstream*100+local inside its own release band, so the next
-        # upstream release (16 -> 1601) still outranks 1501.
-        for value in ("1", "9", "99"):
+    def test_local_revision_accepts_positive_integers(self):
+        # The effective version is computed as 5.3.4.1, then 5.3.5.1 after an
+        # upstream bump, so automatic lock refresh keeps working.
+        for value in ("1", "2", "99"):
             with self.subTest(value=value):
                 data = copy.deepcopy(self.data)
-                data["packages"]["mosdns"]["localRelease"] = value
+                data["packages"]["mosdns"]["localRevision"] = value
                 validator.validate(data)
 
-    def test_local_release_rejects_values_outside_the_band(self):
-        for value in ("0", "100", "150", "1.1", "1a", "", 1):
+    def test_local_revision_rejects_non_positive_or_non_integer(self):
+        for value in ("0", "01", "1.1", "1a", "", 1):
             with self.subTest(value=value):
                 data = copy.deepcopy(self.data)
-                data["packages"]["mosdns"]["localRelease"] = value
+                data["packages"]["mosdns"]["localRevision"] = value
                 with self.assertRaises(ValueError):
                     validator.validate(data)
 
-    def test_packages_without_local_release_are_unaffected(self):
+    def test_local_release_and_local_version_are_retired(self):
+        for retired in ("localRelease", "localVersion"):
+            with self.subTest(retired=retired):
+                data = copy.deepcopy(self.data)
+                data["packages"]["mosdns"][retired] = "1"
+                with self.assertRaises(ValueError):
+                    validator.validate(data)
+
+    def test_packages_without_local_revision_are_unaffected(self):
         data = copy.deepcopy(self.data)
-        self.assertNotIn("localRelease", data["packages"]["luci-app-openclash"])
+        self.assertNotIn("localRevision", data["packages"]["luci-app-openclash"])
         validator.validate(data)
 
 

@@ -176,7 +176,12 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
                 if evidence.get("sourceRef") != expected_ref:
                     errors.append(f"{release}/{arch}: build evidence sourceRef differs from immutable source lock for {package_name}")
                     continue
-                expected_version = locked.get("packageVersion")
+                revision = data["packages"][package_name].get("localRevision")
+                expected_version = (
+                    f"{locked.get('packageVersion')}.{revision}"
+                    if revision
+                    else locked.get("packageVersion")
+                )
                 if expected_version:
                     filename = matches[0].name
                     version_matches = (

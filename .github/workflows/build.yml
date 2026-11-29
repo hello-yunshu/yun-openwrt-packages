@@ -136,7 +136,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/out
           key: >-
-            yun-feed-pkg-v1-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'keys/yun-feed.rsa.pub') }}
+            yun-feed-pkg-v1-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'keys/yun-feed.rsa.pub') }}
 
       - name: Report incremental build decision
         env:
@@ -185,6 +185,7 @@ jobs:
           PKG_SOURCE_PATH: ${{ matrix.sourcePath }}
           PKG_NAME: ${{ matrix.package }}
           EXPECTED_PACKAGE_VERSION: ${{ matrix.expectedPackageVersion }}
+          SOURCE_PACKAGE_VERSION: ${{ matrix.sourcePackageVersion }}
           RILL_SOURCE_COMMIT: ${{ matrix.rillSourceCommit }}
         run: |
           set -euo pipefail
@@ -200,8 +201,8 @@ jobs:
           source_version=$(python3 "$GITHUB_WORKSPACE/scripts/update_source_lock.py" \
             --source-tree /tmp/pkg-src --package-path "$PKG_SOURCE_PATH" --sdk-root "$PWD" \
             --sdk-package "package/$PKG_NAME")
-          if [[ "$source_version" != "$EXPECTED_PACKAGE_VERSION" ]]; then
-            echo "::error::$PKG_NAME source version $source_version does not match locked version $EXPECTED_PACKAGE_VERSION"
+          if [[ "$source_version" != "$SOURCE_PACKAGE_VERSION" ]]; then
+            echo "::error::$PKG_NAME source version $source_version does not match locked version $SOURCE_PACKAGE_VERSION"
             exit 1
           fi
           if [[ "$PKG_NAME" == "luci-app-performance-manager-all" ]]; then
@@ -321,44 +322,36 @@ jobs:
         working-directory: /builder
         env:
           PKG_NAME: ${{ matrix.package }}
+          LOCAL_VERSION: ${{ matrix.localVersion }}
         run: |
           set -euo pipefail
-          # 同名同版本但内容不同的坑：OpenWrt-Add 的 mosdns-5.3.4-r15 是无补丁
-          # 构建，与本 feed 的补丁版 apk 版本字符串完全一致，apk 会判「已满足」
-          # 而不替换，于是装到哪一份取决于仓库顺序。给 support matrix 里声明了
-          # localRelease 的包重编 PKG_RELEASE，让版本比较天然胜出。
+          # 同名同版本但内容不同的坑：OpenWrt-Add 的 mosdns-5.3.4-r15 与本 feed
+          # 的补丁版 apk 版本字符串完全一致，apk 会判「已满足」而不替换。给声明了
+          # localRevision 的包把 PKG_VERSION 提升一个数字位（5.3.4 -> 5.3.4.1），
+          # 版本比较天然胜出，上游发 5.3.5 后仍能正常升级。
+          # localVersion 由 build_matrix 按 source-lock 现算，上游刷新后自动变成
+          # 5.3.5.1，不需要手工改 metadata。
           #
-          # 不能用点号后缀：apk 的 -rN 只接受纯数字，实测 `apk mkpkg` 对
-          # 5.3.4-r15.1 直接报 "package version is invalid"（epoch 前缀 1: 同样
-          # 被拒）。所以把「上游 release」和「本地序号」拼成一个新数字：
-          # 15 -> 1501，16 -> 1601。既大于上游同 release，又随上游进位保持单调，
-          # 上游修 bug 后设备仍能正常升级。
-          local_release="$(python3 - "$GITHUB_WORKSPACE/metadata/mainstream-support.json" "$PKG_NAME" <<'PY'
-          import json, sys
-          packages = json.load(open(sys.argv[1], encoding="utf-8"))["packages"]
-          print(packages.get(sys.argv[2], {}).get("localRelease", ""))
-          PY
-          )"
-          if [ -n "$local_release" ]; then
+          # 不能用 -yun 之类的字母后缀：apk 只接受数字/点与 -rN，实测
+          # `apk version -t` 对 1.7.15-yun1、1.7.15_r15yun、1:1.7.15-r1
+          # 都不返回比较结果（无效版本），所以本地修订只能写在版本号里。
+          local_version="$LOCAL_VERSION"
+          if [ -n "$local_version" ]; then
             mkfile="$(readlink -f "package/${PKG_NAME}")/Makefile"
             test -f "$mkfile" || { echo "找不到 Makefile：$mkfile" >&2; exit 1; }
-            upstream_release="$(sed -n 's/^PKG_RELEASE:=//p' "$mkfile" | head -n1)"
-            test -n "$upstream_release" || { echo "PKG_RELEASE 缺失：$mkfile" >&2; exit 1; }
-            case "$upstream_release" in
-              *[!0-9]*)
-                echo "PKG_RELEASE 非纯数字，无法加本地序号：r${upstream_release}" >&2
-                exit 1
-                ;;
+            upstream_version="$(sed -n 's/^PKG_VERSION:=//p' "$mkfile" | head -n1)"
+            test -n "$upstream_version" || { echo "PKG_VERSION 缺失：$mkfile" >&2; exit 1; }
+            case "$local_version" in
+              "$upstream_version".*) ;;
+              *) echo "localVersion ${local_version} 未以 PKG_VERSION ${upstream_version} 开头" >&2; exit 1 ;;
             esac
-            if [ "$upstream_release" -ge 100 ]; then
-              echo "PKG_RELEASE 已是 r${upstream_release}（>=100），疑似重复处理，拒绝叠加" >&2
-              exit 1
-            fi
-            computed_release=$(( upstream_release * 100 + local_release ))
-            sed -i "s|^PKG_RELEASE:=.*$|PKG_RELEASE:=${computed_release}|" "$mkfile"
-            grep -qx "PKG_RELEASE:=${computed_release}" "$mkfile" ||
-              { echo "本地 release 写入失败：$mkfile" >&2; exit 1; }
-            echo "本地 release 序号：${PKG_NAME} r${upstream_release} -> r${computed_release}"
+            sed -i "s|^PKG_VERSION:=.*$|PKG_VERSION:=${local_version}|" "$mkfile"
+            grep -qx "PKG_VERSION:=${local_version}" "$mkfile" ||
+              { echo "本地版本写入失败：$mkfile" >&2; exit 1; }
+            echo "本地版本：${PKG_NAME} ${upstream_version} -> ${local_version}"
+          fi
+          if [ "$PKG_NAME" = "luci-app-mosdns" ]; then
+            python3 "$GITHUB_WORKSPACE/scripts/patch_luci_mosdns_ui.py" "$(readlink -f "package/${PKG_NAME}")"
           fi
           echo "CONFIG_PACKAGE_${PKG_NAME}=y" >> .config
           make defconfig </dev/null

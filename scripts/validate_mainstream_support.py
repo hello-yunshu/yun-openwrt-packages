@@ -92,14 +92,17 @@ def validate(data: dict | None = None) -> dict:
                 or ".." in Path(path).parts
             ):
                 raise ValueError(f"{name} must declare a relative source path")
-        local_release = item.get("localRelease")
-        if local_release is not None:
-            # The value is spliced into PKG_RELEASE at build time as
-            # upstream*100 + local, so it must be a bare 1-99 integer: anything
-            # wider would collide with the next upstream release, and anything
-            # non-numeric would break the sed or produce an invalid apk version.
-            if not isinstance(local_release, str) or not re.fullmatch(r"[1-9][0-9]?", local_release):
-                raise ValueError(f"{name} localRelease must be an integer string from 1 to 99")
+        local_revision = item.get("localRevision")
+        if local_revision is not None:
+            # The effective version is recomputed on every upstream refresh as
+            # "<packageVersion>.<localRevision>" (for example 5.3.4.1). Storing
+            # only the revision keeps automatic upstream sync working: a move to
+            # 5.3.5 yields 5.3.5.1 without editing this file.
+            if not isinstance(local_revision, str) or not re.fullmatch(r"[1-9][0-9]*", local_revision):
+                raise ValueError(f"{name} localRevision must be a positive integer string")
+        for retired in ("localRelease", "localVersion"):
+            if retired in item:
+                raise ValueError(f"{name} {retired} is retired; declare localRevision instead")
         package_level = item.get("qualificationState", "pending")
         if package_level == "qualified":
             raise ValueError(f"{name} uses ambiguous qualificationState='qualified'; use an explicit qualification level")

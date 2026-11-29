@@ -127,6 +127,9 @@ def generate(scope: str = "all-required") -> list[dict]:
                     continue
                 target = arch["targets"][0]
                 source_lock = lock.get("rillRuntime", {}) if package_name == "rill-runtime" else package_locks[package_name]
+                source_version = source_lock.get("packageVersion", "")
+                local_revision = package.get("localRevision", "")
+                local_version = f"{source_version}.{local_revision}" if local_revision else ""
                 rows.append({
                     "package": package_name,
                     "buildMode": (
@@ -137,7 +140,9 @@ def generate(scope: str = "all-required") -> list[dict]:
                     "repository": source_lock.get("repository", ""),
                     "sourcePath": source_lock.get("path", ""),
                     "sourceRef": source_lock.get("ref") or source_lock.get("releaseTag"),
-                    "expectedPackageVersion": source_lock.get("packageVersion", ""),
+                    "sourcePackageVersion": source_version,
+                    "localVersion": local_version,
+                    "expectedPackageVersion": local_version or source_version,
                     "rillSourceCommit": (
                         package_locks["rill-runtime-manager"].get("ref", "")
                         if package_name in {"luci-app-cloudflare-ip", "luci-app-performance-manager-all"}

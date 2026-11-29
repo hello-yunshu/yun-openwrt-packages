@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/build_matrix.py"
 SPEC = importlib.util.spec_from_file_location("build_matrix", SCRIPT)
@@ -48,11 +49,30 @@ class BuildMatrixTests(unittest.TestCase):
             else row["sourceRef"] == lock["rillRuntime"]["releaseTag"]
             for row in rows
         ))
+        support = json.loads((build_matrix.ROOT / "metadata/mainstream-support.json").read_text())
         expected_versions = {
-            name: entry["packageVersion"] for name, entry in lock["packages"].items()
+            name: (
+                f"{entry['packageVersion']}.{support['packages'][name]['localRevision']}"
+                if support["packages"].get(name, {}).get("localRevision")
+                else entry["packageVersion"]
+            )
+            for name, entry in lock["packages"].items()
         }
         expected_versions["rill-runtime"] = lock["rillRuntime"]["packageVersion"]
         self.assertEqual({row["package"]: row["expectedPackageVersion"] for row in rows}, expected_versions)
+
+    def test_local_revision_rebases_on_upstream_bump(self):
+        # refresh-locks rewrites source-lock; the local revision must follow
+        # automatically instead of pinning the old upstream version.
+        lock = json.loads(build_matrix.SOURCE_LOCK.read_text())
+        lock["packages"]["mosdns"]["packageVersion"] = "5.3.5"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "source-lock.json"
+            path.write_text(json.dumps(lock), encoding="utf-8")
+            with mock.patch.object(build_matrix, "SOURCE_LOCK", path):
+                rows = build_matrix.generate("available-only")
+        versions = {row["expectedPackageVersion"] for row in rows if row["package"] == "mosdns"}
+        self.assertEqual(versions, {"5.3.5.1"})
 
     def test_runtime_manager_is_locked_to_the_rill_source_commit(self):
         rows = build_matrix.generate("available-only")
