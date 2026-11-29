@@ -806,6 +806,49 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
+  update-readme:
+    name: Refresh README package table
+    needs: [prepare, deploy-pages]
+    if: ${{ needs.prepare.outputs.publish == 'true' && needs.deploy-pages.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: yun-openwrt-pages-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/site
+      # Rendering only depends on the deployed candidate and the immutable
+      # metadata, so the commit is stable and is skipped when nothing moved.
+      - name: Refresh the published package block
+        env:
+          CANDIDATE: ${{ runner.temp }}/site/candidate.json
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch -q origin main
+            git reset -q --soft origin/main
+            python3 scripts/update_readme.py --candidate "$CANDIDATE" --write
+            if git diff --quiet -- README.md README.en.md; then
+              echo "README already current"
+              exit 0
+            fi
+            git add README.md README.en.md
+            git commit -q -m 'docs(readme): refresh published package table [skip ci]'
+            if git push -q origin HEAD:main; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::README refresh could not be pushed"
+          exit 1
+
   trigger-yunwrt:
     name: Trigger YunWrt image build
     needs: [prepare, deploy-pages]
