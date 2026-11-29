@@ -94,12 +94,16 @@ def validate(data: dict | None = None) -> dict:
                 raise ValueError(f"{name} must declare a relative source path")
         local_revision = item.get("localRevision")
         if local_revision is not None:
-            # The effective version is recomputed on every upstream refresh as
-            # "<packageVersion>.<localRevision>" (for example 5.3.4.1). Storing
-            # only the revision keeps automatic upstream sync working: a move to
-            # 5.3.5 yields 5.3.5.1 without editing this file.
+            # The effective version is recomputed on every upstream refresh.
+            # "version" appends the revision to PKG_VERSION (5.3.4 -> 5.3.4.1)
+            # and only suits packages whose source ref is independent of the
+            # version. "release" raises PKG_RELEASE instead (15 -> 1501) for
+            # source tarballs whose URL embeds PKG_VERSION.
             if not isinstance(local_revision, str) or not re.fullmatch(r"[1-9][0-9]*", local_revision):
                 raise ValueError(f"{name} localRevision must be a positive integer string")
+            mode = item.get("localRevisionMode", "version")
+            if mode not in ("version", "release"):
+                raise ValueError(f"{name} localRevisionMode must be version or release")
         for retired in ("localRelease", "localVersion"):
             if retired in item:
                 raise ValueError(f"{name} {retired} is retired; declare localRevision instead")

@@ -323,6 +323,8 @@ jobs:
         env:
           PKG_NAME: ${{ matrix.package }}
           LOCAL_VERSION: ${{ matrix.localVersion }}
+          LOCAL_REVISION: ${{ matrix.localRevision }}
+          LOCAL_REVISION_MODE: ${{ matrix.localRevisionMode }}
         run: |
           set -euo pipefail
           # 同名同版本但内容不同的坑：OpenWrt-Add 的 mosdns-5.3.4-r15 与本 feed
@@ -335,8 +337,29 @@ jobs:
           # 不能用 -yun 之类的字母后缀：apk 只接受数字/点与 -rN，实测
           # `apk version -t` 对 1.7.15-yun1、1.7.15_r15yun、1:1.7.15-r1
           # 都不返回比较结果（无效版本），所以本地修订只能写在版本号里。
+          local_mode="$LOCAL_REVISION_MODE"
+          local_revision="$LOCAL_REVISION"
           local_version="$LOCAL_VERSION"
-          if [ -n "$local_version" ]; then
+          if [ "$local_mode" = "release" ] && [ -n "$local_revision" ]; then
+            # 源码 tarball 的 PKG_SOURCE_URL 直接拼 PKG_VERSION（mosdns 是
+            # codeload .../v$(PKG_VERSION)），改版本号会下载不存在的 tag，所以
+            # 这类包只抬 PKG_RELEASE：15 -> 1501。100 是两位本地修订号字段，
+            # 不是跳过 100 个版本；上游升到 r16 会按 1601 自动重算。
+            case "$local_revision" in
+              *[!0-9]*) echo "localRevision 非数字：${local_revision}" >&2; exit 1 ;;
+            esac
+            mkfile="$(readlink -f "package/${PKG_NAME}")/Makefile"
+            test -f "$mkfile" || { echo "找不到 Makefile：$mkfile" >&2; exit 1; }
+            upstream_release="$(sed -n 's/^PKG_RELEASE:=//p' "$mkfile" | head -n1)"
+            case "$upstream_release" in
+              ''|*[!0-9]*) echo "PKG_RELEASE 缺失或非数字：$mkfile" >&2; exit 1 ;;
+            esac
+            local_release=$(( upstream_release * 100 + local_revision ))
+            sed -i "s|^PKG_RELEASE:=.*$|PKG_RELEASE:=${local_release}|" "$mkfile"
+            grep -qx "PKG_RELEASE:=${local_release}" "$mkfile" ||
+              { echo "本地 release 写入失败：$mkfile" >&2; exit 1; }
+            echo "本地 release：${PKG_NAME} ${upstream_release} -> ${local_release}"
+          elif [ -n "$local_version" ]; then
             mkfile="$(readlink -f "package/${PKG_NAME}")/Makefile"
             test -f "$mkfile" || { echo "找不到 Makefile：$mkfile" >&2; exit 1; }
             upstream_version="$(sed -n 's/^PKG_VERSION:=//p' "$mkfile" | head -n1)"

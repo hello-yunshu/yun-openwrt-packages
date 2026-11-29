@@ -245,6 +245,7 @@
         "25.12"
       ],
       "localRevision": "1",
+      "localRevisionMode": "release",
       "qualificationState": "pending-current-source-build"
     },
     "luci-app-mosdns": {

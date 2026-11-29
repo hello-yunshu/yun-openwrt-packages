@@ -50,14 +50,16 @@ class BuildMatrixTests(unittest.TestCase):
             for row in rows
         ))
         support = json.loads((build_matrix.ROOT / "metadata/mainstream-support.json").read_text())
-        expected_versions = {
-            name: (
-                f"{entry['packageVersion']}.{support['packages'][name]['localRevision']}"
-                if support["packages"].get(name, {}).get("localRevision")
+        expected_versions = {}
+        for name, entry in lock["packages"].items():
+            package = support["packages"].get(name, {})
+            revision = package.get("localRevision")
+            mode = package.get("localRevisionMode", "version")
+            expected_versions[name] = (
+                f"{entry['packageVersion']}.{revision}"
+                if revision and mode == "version"
                 else entry["packageVersion"]
             )
-            for name, entry in lock["packages"].items()
-        }
         expected_versions["rill-runtime"] = lock["rillRuntime"]["packageVersion"]
         self.assertEqual({row["package"]: row["expectedPackageVersion"] for row in rows}, expected_versions)
 
@@ -65,14 +67,27 @@ class BuildMatrixTests(unittest.TestCase):
         # refresh-locks rewrites source-lock; the local revision must follow
         # automatically instead of pinning the old upstream version.
         lock = json.loads(build_matrix.SOURCE_LOCK.read_text())
-        lock["packages"]["mosdns"]["packageVersion"] = "5.3.5"
+        lock["packages"]["luci-app-mosdns"]["packageVersion"] = "1.7.16"
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "source-lock.json"
             path.write_text(json.dumps(lock), encoding="utf-8")
             with mock.patch.object(build_matrix, "SOURCE_LOCK", path):
                 rows = build_matrix.generate("available-only")
-        versions = {row["expectedPackageVersion"] for row in rows if row["package"] == "mosdns"}
-        self.assertEqual(versions, {"5.3.5.1"})
+        versions = {
+            row["expectedPackageVersion"]
+            for row in rows
+            if row["package"] == "luci-app-mosdns"
+        }
+        self.assertEqual(versions, {"1.7.16.1"})
+
+    def test_release_mode_keeps_pkg_version(self):
+        # mosdns embeds PKG_VERSION in PKG_SOURCE_URL, so its local revision
+        # must be applied to PKG_RELEASE instead of the version string.
+        rows = build_matrix.generate("available-only")
+        mosdns = next(row for row in rows if row["package"] == "mosdns")
+        self.assertEqual(mosdns["localRevisionMode"], "release")
+        self.assertEqual(mosdns["localVersion"], "")
+        self.assertEqual(mosdns["expectedPackageVersion"], "5.3.4")
 
     def test_runtime_manager_is_locked_to_the_rill_source_commit(self):
         rows = build_matrix.generate("available-only")

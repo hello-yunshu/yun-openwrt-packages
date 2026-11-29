@@ -21,10 +21,12 @@ class AssembleFeedTests(unittest.TestCase):
         lock = json.loads((assemble_feed.ROOT / "metadata/source-lock.json").read_text())
         support = json.loads((assemble_feed.ROOT / "metadata/mainstream-support.json").read_text())
         item = lock.get("rillRuntime", {}) if package == "rill-runtime" else lock.get("packages", {}).get(package, {})
-        local_revision = support.get("packages", {}).get(package, {}).get("localRevision")
+        package_meta = support.get("packages", {}).get(package, {})
+        local_revision = package_meta.get("localRevision")
+        mode = package_meta.get("localRevisionMode", "version")
         version = (
             f"{item.get('packageVersion')}.{local_revision}"
-            if local_revision
+            if local_revision and mode == "version"
             else item.get("packageVersion") or "1.0"
         )
         return (

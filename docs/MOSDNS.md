@@ -67,16 +67,18 @@
 
 其余 6 个（nginx-manager、cloudflare-ip、upnp-nat-relay、openclash、performance-manager-all、rill-runtime-manager）在 OpenWrt-Add 里根本不存在，无需处理。
 
-解决方式是在 `metadata/mainstream-support.json` 里给这两个包声明 `"localRevision": "1"`，构建时按 `source-lock` 的版本现算 `<packageVersion>.<localRevision>`：
+解决方式是在 `metadata/mainstream-support.json` 里声明 `"localRevision": "1"`，并在构建时现算本地版本。两种模式按上游源码类型区分：
 
-| 包 | 上游 | 本 feed | 上游下次发版后 |
-|---|---|---|---|
-| `mosdns` | 5.3.4 | 5.3.4.1 | 5.3.5 → 自动变成 5.3.5.1 |
-| `luci-app-mosdns` | 1.7.15 | 1.7.15.1 | 1.7.16 → 自动变成 1.7.16.1 |
+| 包 | 模式 | 上游 | 本 feed | 上游下次发版后 |
+|---|---|---|---|---|
+| `luci-app-mosdns` | `version`（默认） | 1.7.15 | 1.7.15.1 | 1.7.16 → 自动变成 1.7.16.1 |
+| `mosdns` | `release` | 5.3.4-r15 | 5.3.4-r1501 | r16 → 自动变成 r1601 |
 
-多出来的一位是本地修订号。apk 按点分数字比较：`5.3.4.1 > 5.3.4-r1501`，同时 `5.3.4.1 < 5.3.5`，所以既压过 OpenWrt-Add 的同版本包，也不阻塞上游升级。
+`version` 模式把修订号加到 `PKG_VERSION` 上，只适用于源码引用与版本号解耦的包（`luci-app-mosdns` 用固定的 `PKG_SOURCE_VERSION`）。`release` 模式只抬 `PKG_RELEASE`，用于源码 tarball 的包：`mosdns` 的 `PKG_SOURCE_URL` 是 `codeload.github.com/.../tar.gz/v$(PKG_VERSION)`，把版本改成 `5.3.4.1` 会去下载不存在的 `v5.3.4.1`，且 `PKG_BUILD_DIR` 也会与解压目录不一致，所以只能改 release。
 
-只存修订号、不写死完整版本，是为了让 `refresh-locks` 每 6 小时自动更新 `source-lock` 后，构建矩阵能直接算出新版本，不需要人工改 `metadata`。`validate_mainstream_support.py` 要求它是 1 起的正整数串；旧的 `localRelease` 与 `localVersion` 已废弃并在校验时报错。
+`release` 模式里的 `×100` 是“两位本地修订号字段”，不是跳过 100 个版本：`15 → 1501`，上游 `r16` 会算成 `1601`，始终单调。`version` 模式多出来的一位同理，`1.7.15.1 > 1.7.15-r101` 且 `1.7.15.1 < 1.7.16`。
+
+只存修订号、不写死完整版本，是为了让 `refresh-locks` 每 6 小时自动更新 `source-lock` 后，构建矩阵能直接算出新版本，不需要人工改 `metadata`。`validate_mainstream_support.py` 要求它是 1 起的正整数串，`localRevisionMode` 只能是 `version` 或 `release`；旧的 `localRelease` 与 `localVersion` 已废弃并在校验时报错。
 
 **不能用 `-yun` 这类字母后缀**：实测 `apk version -t` 对 `1.7.15-yun1`、`1.7.15_r15yun`、`1.7.15-r15.yun1`、`1.7.15+yun1-r1`、`1:1.7.15-r1` 都不返回比较结果（无效版本）。apk 只接受数字/点与 `-rN`，本地标记只能写成数字位。
 

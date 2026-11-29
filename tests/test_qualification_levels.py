@@ -181,6 +181,21 @@ class QualificationLevelTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validator.validate(data)
 
+    def test_local_revision_mode_accepts_known_values(self):
+        for mode in ("version", "release"):
+            with self.subTest(mode=mode):
+                data = copy.deepcopy(self.data)
+                data["packages"]["mosdns"]["localRevisionMode"] = mode
+                validator.validate(data)
+
+    def test_local_revision_mode_rejects_unknown_values(self):
+        for mode in ("", "epoch", "release100", 1):
+            with self.subTest(mode=mode):
+                data = copy.deepcopy(self.data)
+                data["packages"]["mosdns"]["localRevisionMode"] = mode
+                with self.assertRaises(ValueError):
+                    validator.validate(data)
+
     def test_local_release_and_local_version_are_retired(self):
         for retired in ("localRelease", "localVersion"):
             with self.subTest(retired=retired):

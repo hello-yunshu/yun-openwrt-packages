@@ -129,7 +129,12 @@ def generate(scope: str = "all-required") -> list[dict]:
                 source_lock = lock.get("rillRuntime", {}) if package_name == "rill-runtime" else package_locks[package_name]
                 source_version = source_lock.get("packageVersion", "")
                 local_revision = package.get("localRevision", "")
-                local_version = f"{source_version}.{local_revision}" if local_revision else ""
+                local_mode = package.get("localRevisionMode", "version") if local_revision else ""
+                local_version = (
+                    f"{source_version}.{local_revision}"
+                    if local_revision and local_mode == "version"
+                    else ""
+                )
                 rows.append({
                     "package": package_name,
                     "buildMode": (
@@ -141,6 +146,8 @@ def generate(scope: str = "all-required") -> list[dict]:
                     "sourcePath": source_lock.get("path", ""),
                     "sourceRef": source_lock.get("ref") or source_lock.get("releaseTag"),
                     "sourcePackageVersion": source_version,
+                    "localRevision": local_revision,
+                    "localRevisionMode": local_mode,
                     "localVersion": local_version,
                     "expectedPackageVersion": local_version or source_version,
                     "rillSourceCommit": (
