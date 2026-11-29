@@ -1,22 +1,12 @@
-# Device setup
+# Yun 软件源安装说明
 
-This is the target installation flow for the versioned Yun feed. **Do not use
-it until the requested package/release/architecture rows are at least
-`build-install-qualified` in [`SUPPORT.md`](SUPPORT.md) and their versioned
-indexes have been published.** That level proves package manager and lifecycle
-behavior, but does not claim device-side application Runtime behavior. If you
-need that claim, require `device-runtime-qualified` for the exact matrix cell.
-The existing root-level APK indexes are a legacy feed and are not substitutes
-for the qualified 24.10.8 or 25.12.6 paths.
-
-Replace `<package-arch>` with the exact value from `DISTRIB_ARCH` in
-`/etc/openwrt_release` (for example `x86_64`, `aarch64_cortex-a53`, or
-`mipsel_24kc`).
+1. 查看[在线构建状态](https://hello-yunshu.github.io/yun-openwrt-packages/candidate.json)和设备版本、架构对应的索引，确认目标包已发布。保留 OpenWrt 官方源以安装依赖。
+2. 检查对应包的验证记录。自动发布门槛 `build-verified` 覆盖构建与签名身份。`build-install-qualified` 还验证依赖解析、干净安装和升级。`device-runtime-qualified` 进一步验证设备或目标环境中的运行行为。详见[验证进度](QUALIFICATION-PROGRESS.md)。
+3. 用 `/etc/openwrt_release` 中的 `DISTRIB_ARCH` 替换下文的 `<package-arch>`，例如 `x86_64`、`aarch64_cortex-a53` 或 `mipsel_24kc`。新安装一律使用版本化路径。
 
 ## OpenWrt 24.10.8 (IPK / opkg)
 
-Install the public key using its usign key ID as the filename. opkg looks up
-trusted keys by key ID under `/etc/opkg/keys`.
+opkg 按 usign 公钥 ID 在 `/etc/opkg/keys` 中查找受信任的公钥。请以该 ID 作为公钥文件名。
 
 ```sh
 set -eu
@@ -36,14 +26,7 @@ echo 'src/gz yun-openwrt https://hello-yunshu.github.io/yun-openwrt-packages/24.
 opkg update
 ```
 
-Install CFI with `opkg install luci-app-cloudflare-ip`. PM uses the single
-package `luci-app-performance-manager-all`; its hard Runtime dependency is
-installed by opkg. Runtime is optional for CFI. Use `opkg upgrade` to update
-installed feed packages.
-
-If Stable Rill or a Runtime with unknown package ownership is already present,
-PM's hard dependency must not replace it automatically. Resolve the package
-conflict after checking ownership and data before installing PM.
+使用 `opkg install luci-app-cloudflare-ip` 安装 Cloudflare IP，使用 `opkg install luci-app-performance-manager-all` 安装 Performance Manager。升级软件包可使用 `opkg upgrade <包名>`。
 
 ## OpenWrt 25.12.6 (APK / apk-tools)
 
@@ -59,33 +42,12 @@ echo 'https://hello-yunshu.github.io/yun-openwrt-packages/25.12.6/<package-arch>
 apk update
 ```
 
-Install CFI with `apk add luci-app-cloudflare-ip`. Install PM with
-`apk add luci-app-performance-manager-all`; apk resolves its hard Runtime
-dependency from the same signed feed. Use `apk upgrade` to update installed
-packages.
+使用 `apk add luci-app-cloudflare-ip` 安装 Cloudflare IP，使用 `apk add luci-app-performance-manager-all` 安装 Performance Manager。升级软件包可使用 `apk upgrade <包名>`。
 
-If Stable Rill or a Runtime with unknown package ownership is already present,
-PM's hard dependency must not replace it automatically. Resolve the package
-conflict after checking ownership and data before installing PM.
+## 在 LuCI 中管理 Rill Runtime
 
-## In LuCI
+Performance Manager 的统一包依赖软件源中的共享 Stable 包 `rill-runtime`。Cloudflare IP 在 Native 模式下可独立运行，需要 Rill 辅助排序时再安装 Runtime。
 
-After installing CFI or PM, use its Runtime panel to inspect the shared
-`rill-runtime` Stable package, refresh the configured trusted feed, install it
-where supported, or request a guarded update. CFI remains usable in Native mode
-when Runtime is missing. PM requires Runtime. Both UIs refuse to replace
-unknown-source or incompatible Runtime installations; Runtime updates are
-checked against every installed consumer's compatibility manifest.
+安装前若检测到既有 Runtime，请先检查其软件包归属和数据，再处理依赖或冲突。LuCI 的 Runtime 面板支持查看共享 Runtime、刷新已配置的可信源，以及在满足兼容条件时安装或升级。更新需符合设备上各消费者的兼容声明。面板依赖系统已导入的公钥和软件源配置。
 
-If the device previously installed `rill-runtime-preview` from the legacy Rill
-feed, migrate it through the package manager to the canonical `rill-runtime`
-Stable package before using the new Runtime management controls. Remove the old
-Rill source entry from opkg/apk after confirming the old package is migrated;
-keep its trust key until packages from that feed have been removed. The manager
-refuses package actions while competing Runtime feeds are configured, because
-the system package manager could otherwise choose either source for the same
-package name.
-
-The package manager must be configured with the Yun feed and public key before
-those controls can act. They never bootstrap trust by downloading a key from a
-device-side button.
+从旧源迁移时，请先确认依赖 `rill-runtime-preview` 的插件已兼容 Stable，再通过包管理器迁移到 `rill-runtime`。迁移完成后移除旧 Rill 软件源条目，旧公钥保留到该源的软件包均已移除。多个源同时提供同名 Runtime 时，面板会拒绝执行包操作。
