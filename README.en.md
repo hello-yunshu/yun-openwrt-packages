@@ -23,6 +23,8 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
+> **Published** · 9 packages · source lock `e8bd0c77` · [build 46307414134](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/46307414134)
+
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
 | [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx sites, certificates, and logs | 1.8.11 | 24.10 / 25.12 · 7 archs |
