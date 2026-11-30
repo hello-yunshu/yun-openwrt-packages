@@ -78,7 +78,7 @@ class BuildMatrixTests(unittest.TestCase):
             for row in rows
             if row["package"] == "luci-app-mosdns"
         }
-        self.assertEqual(versions, {"1.7.16.1"})
+        self.assertEqual(versions, {"1.7.16.2"})
 
     def test_release_mode_keeps_pkg_version(self):
         # mosdns embeds PKG_VERSION in PKG_SOURCE_URL, so its local revision

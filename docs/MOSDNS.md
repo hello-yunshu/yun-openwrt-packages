@@ -63,7 +63,7 @@
 | 包 | 本 feed | OpenWrt-Add | 内容 |
 |---|---|---|---|
 | `mosdns` | 5.3.4-r15 | 5.3.4-r15 | 不同（本 feed 带 30 个补丁） |
-| `luci-app-mosdns` | 1.7.15-r1 | 1.7.15-r1 | 等价（两边都无补丁） |
+| `luci-app-mosdns` | 1.7.15-r1 | 1.7.15-r1 | 不同（本 feed 带 UI 补丁） |
 
 其余 6 个（nginx-manager、cloudflare-ip、upnp-nat-relay、openclash、performance-manager-all、rill-runtime-manager）在 OpenWrt-Add 里根本不存在，无需处理。
 
@@ -71,7 +71,7 @@
 
 | 包 | 模式 | 上游 | 本 feed | 上游下次发版后 |
 |---|---|---|---|---|
-| `luci-app-mosdns` | `version`（默认） | 1.7.15 | 1.7.15.1 | 1.7.16 → 自动变成 1.7.16.1 |
+| `luci-app-mosdns` | `version`（默认） | 1.7.15 | 1.7.15.2 | 1.7.16 → 自动变成 1.7.16.2 |
 | `mosdns` | `release` | 5.3.4-r15 | 5.3.4-r1501 | r16 → 自动变成 r1601 |
 
 `version` 模式把修订号加到 `PKG_VERSION` 上，只适用于源码引用与版本号解耦的包（`luci-app-mosdns` 用固定的 `PKG_SOURCE_VERSION`）。`release` 模式只抬 `PKG_RELEASE`，用于源码 tarball 的包：`mosdns` 的 `PKG_SOURCE_URL` 是 `codeload.github.com/.../tar.gz/v$(PKG_VERSION)`，把版本改成 `5.3.4.1` 会去下载不存在的 `v5.3.4.1`，且 `PKG_BUILD_DIR` 也会与解压目录不一致，所以只能改 release。
@@ -82,11 +82,11 @@
 
 **不能用 `-yun` 这类字母后缀**：实测 `apk version -t` 对 `1.7.15-yun1`、`1.7.15_r15yun`、`1.7.15-r15.yun1`、`1.7.15+yun1-r1`、`1:1.7.15-r1` 都不返回比较结果（无效版本）。apk 只接受数字/点与 `-rN`，本地标记只能写成数字位。
 
-## LuCI 远端 DNS 预设
+## LuCI 远端 DNS 预设与备用 DNS
 
 从 `luci-app-mosdns-1.7.15.1` 起，`scripts/patch_luci_mosdns_ui.py` 会在编译前给 `Remote DNS server` 增加 `doh.pub` 与 `alidns` 两个 DoH 预设，并把默认值改为 `https://doh.pub/dns-query`。init 脚本里的缺省 `remote_dns` 也同步改为 `https://doh.pub/dns-query`，保证新装后即使没进过 LuCI 也不会生成不可达的 `tls://8.8.8.8` 上游。该字段仍是 DynamicList，可以手输其他 DoH。
 
-上游 1.7.15 的 init 没有 `remote_dns_backup` 消费逻辑，因此本补丁不添加备份字段——避免出现“界面能填但生成配置不读”的假选项。
+从 `luci-app-mosdns-1.7.15.2` 起，补丁脚本在同一分区、紧挨 `Remote DNS server` 增加 `Remote DNS backup server`（UCI `remote_dns_backup`，同样是 DynamicList，没有默认值）。init 脚本在 `remote_dns_backup` 非空时生成独立的 `forward_remote_backup` 转发插件与 `forward_remote_backup_upstream` 序列，并把 `fallback.secondary` 指向该序列；列表为空时不生成任何新插件，`fallback.secondary` 仍是 `forward_remote_upstream`，fallback 相关生成结果与打补丁前一致。备份列表随其他选项保存在 `/etc/config/mosdns`（conffile），升级不会丢失。
 
 ## 门禁
 
