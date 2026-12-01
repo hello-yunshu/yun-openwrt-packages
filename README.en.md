@@ -23,7 +23,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 9 packages · source lock `e8bd0c77` · [build 46382359299](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/46382359299)
+> **Published** · 9 packages · source lock `e8bd0c77` · [build 46559801723](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/46559801723)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
