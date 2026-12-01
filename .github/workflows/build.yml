@@ -200,7 +200,7 @@ jobs:
           test -f "package/$PKG_NAME/Makefile"
           source_version=$(python3 "$GITHUB_WORKSPACE/scripts/update_source_lock.py" \
             --source-tree /tmp/pkg-src --package-path "$PKG_SOURCE_PATH" --sdk-root "$PWD" \
-            --sdk-package "package/$PKG_NAME")
+            --sdk-package "package/$PKG_NAME" --package-name "$PKG_NAME")
           if [[ "$source_version" != "$SOURCE_PACKAGE_VERSION" ]]; then
             echo "::error::$PKG_NAME source version $source_version does not match locked version $SOURCE_PACKAGE_VERSION"
             exit 1
@@ -242,7 +242,7 @@ jobs:
               cp -a "/tmp/rill-src/package/$recipe/." "package/$recipe/"
               python3 "$GITHUB_WORKSPACE/scripts/update_source_lock.py" \
                 --source-tree /tmp/rill-src --package-path "package/$recipe" \
-                --sdk-package "package/$recipe"
+                --sdk-package "package/$recipe" --package-name "$recipe"
             }
             stage_rill_recipe rill-runtime-manager
             if [[ "$PKG_NAME" == "luci-app-performance-manager-all" ]]; then

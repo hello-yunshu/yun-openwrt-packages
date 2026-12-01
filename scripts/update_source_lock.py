@@ -19,11 +19,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import posixpath
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
-from typing import Callable
+from typing import Callable, NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LOCK = ROOT / "metadata/source-lock.json"
@@ -33,9 +35,19 @@ RILL_SLUG = "hello-yunshu/rill-openwrt-packages"
 RILL_TAG = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+$")
 SHA1 = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
-PKG_VERSION = re.compile(r"^PKG_VERSION:=\s*(\S.*?)\s*$")
-ROOT_VERSION_REFERENCE = re.compile(r"(?<![A-Za-z0-9])VERSION(?:_FILE)?(?![A-Za-z0-9_])")
 VERSION_TOKEN = re.compile(r"[0-9][A-Za-z0-9._+\-]*")
+
+VERSION_FILE_NAMES = ("VERSION", "VERSION.txt")
+ASSIGNMENT = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?::=|\?=|\+=|=)\s*(.*?)\s*$")
+INCLUDE_DIRECTIVE = re.compile(r"^\s*include\s+(.+?)\s*$")
+VARIABLE_REFERENCE = re.compile(r"\$(?:[({])([A-Za-z_][A-Za-z0-9_]*)(?:[)}])")
+VERSION_FILE_HINT = re.compile(r"VERSION_FILE|VERSION\.txt|\bVERSION\b")
+SHELL_FILE_READER = re.compile(r"\b(?:cat|sed|awk|head|tail|tr|cut)\b")
+SYSTEM_INCLUDE_MARKERS = (
+    "$(TOPDIR)", "${TOPDIR}",
+    "$(INCLUDE_DIR)", "${INCLUDE_DIR}",
+    "$(STAGING_DIR)", "${STAGING_DIR}",
+)
 
 DEFAULT_SUPPORT = ROOT / "metadata/mainstream-support.json"
 
@@ -129,77 +141,314 @@ def resolve_tag_commit(repository: str, tag: str, runner=run_command) -> str:
     return commit
 
 
-def parse_pkg_version(makefile: str) -> str:
-    """Extract the single non-empty PKG_VERSION assignment from a Makefile."""
-    values = []
-    for line in makefile.splitlines():
-        match = PKG_VERSION.fullmatch(line)
+class VersionResolutionError(ValueError):
+    """Raised when a package version cannot be resolved deterministically."""
+
+
+class VersionResolution(NamedTuple):
+    version: str
+    version_file_text: str | None = None
+    version_file_name: str | None = None
+    includes: tuple[tuple[str, str], ...] = ()
+    strategies: tuple[str, ...] = ()
+
+
+def _assignment_pairs(text: str) -> list[tuple[str, str]]:
+    pairs = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        match = ASSIGNMENT.fullmatch(line)
         if match:
-            values.append(match.group(1).strip())
-    if len(values) != 1 or not values[0]:
-        raise ValueError("package Makefile must define exactly one non-empty PKG_VERSION")
-    return values[0]
+            pairs.append((match.group(1), match.group(2).strip()))
+    return pairs
 
 
-def resolve_pkg_version(makefile: str, read_version_file: Callable[[], str]) -> tuple[str, str | None]:
-    """Return the package version and the original VERSION text if required."""
-    assignment = parse_pkg_version(makefile)
-    if "$" not in assignment:
-        return assignment, None
-    if not ROOT_VERSION_REFERENCE.search(assignment):
-        raise ValueError("dynamic PKG_VERSION must reference a VERSION file")
-    original = read_version_file()
-    version = original.strip()
+def _clean_include_target(target: str) -> str | None:
+    cleaned = re.sub(r"\$[({][^)}]*[)}]", "", target).strip().strip('"').rstrip("/")
+    if not cleaned.endswith(".mk") or ".." in Path(cleaned).parts:
+        return None
+    return Path(cleaned).name
+
+
+def _local_include_names(text: str) -> list[str]:
+    names = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line.startswith("include "):
+            continue
+        match = INCLUDE_DIRECTIVE.fullmatch(line)
+        if not match:
+            continue
+        target = match.group(1).strip()
+        if any(marker in target for marker in SYSTEM_INCLUDE_MARKERS):
+            # System includes are not package source.  A package-version
+            # include may still point at the repository root, so keep it.
+            if "package-version.mk" not in target:
+                continue
+        name = _clean_include_target(target)
+        if name:
+            names.append(name)
+    return names
+
+
+def _load_include_texts(makefile: str, read_include: Callable[[str], str | None] | None,
+                        attempted: list[str]) -> list[tuple[str, str]]:
+    include_texts: list[tuple[str, str]] = []
+    pending = _local_include_names(makefile)
+    seen: set[str] = set()
+    while pending and len(seen) < 8:
+        name = pending.pop(0)
+        if name in seen:
+            continue
+        seen.add(name)
+        text = read_include(name) if read_include is not None else None
+        if text is None:
+            if "package-version" in name:
+                raise VersionResolutionError(
+                    f"Makefile includes {name} but it could not be read"
+                )
+            continue
+        include_texts.append((name, text))
+        pending.extend(_local_include_names(text))
+    if include_texts:
+        attempted.append("included .mk: " + ", ".join(name for name, _ in include_texts))
+    return include_texts
+
+
+def _expand_variables(value: str, variables: dict[str, str], depth: int = 0) -> str:
+    if depth > 10:
+        return value
+
+    def replace(match: re.Match) -> str:
+        name = match.group(1)
+        if name in variables:
+            return _expand_variables(variables[name], variables, depth + 1)
+        return match.group(0)
+
+    return VARIABLE_REFERENCE.sub(replace, value)
+
+
+def _references_version_file(value: str) -> bool:
+    if not VERSION_FILE_HINT.search(value):
+        return False
+    if SHELL_FILE_READER.search(value):
+        return True
+    return "VERSION_FILE" in value or "VERSION.txt" in value or bool(
+        re.search(r"""["']VERSION(?:\.txt)?["']""", value)
+    )
+
+
+def _normalize_version(text: str) -> str:
+    version = text.strip()
     if not VERSION_TOKEN.fullmatch(version):
-        raise ValueError("VERSION must contain a single package version")
-    return re.sub(r"-rc\.(?=[0-9]+$)", "_rc", version), original
+        raise VersionResolutionError(
+            f"VERSION content {version!r} is not a single package version"
+        )
+    return re.sub(r"-rc\.", "_rc", version)
+
+
+def _resolve_version_value(value: str, variables: dict[str, str],
+                           read_version_file: Callable[[], tuple[str, str] | None],
+                           attempted: list[str]) -> tuple[str, str | None, str | None]:
+    expanded = _expand_variables(value, variables)
+    if _references_version_file(expanded):
+        version_file = read_version_file()
+        if version_file is None:
+            raise VersionResolutionError(
+                "PKG_VERSION references a VERSION file but no VERSION or VERSION.txt was found"
+            )
+        name, text = version_file
+        attempted.append(f"{name} file")
+        return _normalize_version(text), text, name
+    if "$" in expanded:
+        raise VersionResolutionError(
+            f"unsupported dynamic PKG_VERSION expression: {value!r}"
+        )
+    return _normalize_version(expanded), None, None
+
+
+def _resolve_pkg_version(makefile: str,
+                         read_version_file: Callable[[], tuple[str, str] | None],
+                         read_include: Callable[[str], str | None] | None) -> VersionResolution:
+    attempted = ["inline PKG_VERSION"]
+    include_texts = _load_include_texts(makefile, read_include, attempted)
+    texts = [makefile] + [text for _, text in include_texts]
+    variables: dict[str, str] = {}
+    pkg_versions: list[str] = []
+    for text in texts:
+        for name, value in _assignment_pairs(text):
+            variables[name] = value
+            if name == "PKG_VERSION":
+                pkg_versions.append(value)
+    if pkg_versions:
+        distinct = list(dict.fromkeys(pkg_versions))
+        if len(distinct) > 1:
+            raise VersionResolutionError(
+                f"conflicting PKG_VERSION definitions {distinct}; "
+                f"tried {', '.join(attempted)}"
+            )
+        raw = distinct[0]
+        explicit = True
+    elif "PKG_SOURCE_VERSION" in variables:
+        raw = variables["PKG_SOURCE_VERSION"]
+        explicit = False
+        attempted.append("PKG_SOURCE_VERSION")
+    else:
+        attempted.extend(("PKG_SOURCE_VERSION", "VERSION/VERSION.txt"))
+        raise VersionResolutionError(
+            "no package version definition found; tried " + ", ".join(attempted)
+        )
+    version, original, version_file_name = _resolve_version_value(
+        raw, variables, read_version_file, attempted
+    )
+    if not explicit and SHA1.fullmatch(version):
+        raise VersionResolutionError(
+            "PKG_SOURCE_VERSION is an immutable commit, not a package version; "
+            "define PKG_VERSION or a VERSION file"
+        )
+    return VersionResolution(
+        version=version,
+        version_file_text=original,
+        version_file_name=version_file_name,
+        includes=tuple(include_texts),
+        strategies=tuple(attempted),
+    )
+
+
+def resolve_pkg_version(makefile: str,
+                        read_version_file: Callable[[], tuple[str, str] | None],
+                        read_include: Callable[[str], str | None] | None = None,
+                        context: str = "") -> VersionResolution:
+    """Resolve a package version from the Makefile and local version inputs."""
+    try:
+        return _resolve_pkg_version(makefile, read_version_file, read_include)
+    except VersionResolutionError as error:
+        if context:
+            raise VersionResolutionError(f"{context}: {error}") from error
+        raise
 
 
 def staged_source_version(source_tree: Path, path: str, sdk_root: Path | None,
-                          sdk_package: Path | None = None) -> str:
+                          sdk_package: Path | None = None,
+                          package_name: str | None = None) -> str:
+    source_tree = Path(source_tree)
     source_package = source_tree / path
-    makefile = (source_package / "Makefile").read_text(encoding="utf-8")
-    local_version = source_package / "VERSION"
-    has_package_version = source_package != source_tree and local_version.is_file()
-    version_file = local_version if has_package_version else source_tree / "VERSION"
-    version, original = resolve_pkg_version(
-        makefile, lambda: version_file.read_text(encoding="utf-8")
+    context = f"package={package_name or 'unknown'} source_tree={source_tree} path={path}"
+    makefile_path = source_package / "Makefile"
+    if not makefile_path.is_file():
+        raise VersionResolutionError(f"{context}: Makefile not found at {makefile_path}")
+    makefile = makefile_path.read_text(encoding="utf-8")
+    include_paths: dict[str, str] = {}
+
+    def read_include(name: str) -> str | None:
+        for base in (source_package, source_tree):
+            candidate = base / name
+            if candidate.is_file():
+                text = candidate.read_text(encoding="utf-8")
+                include_paths[name] = text
+                return text
+        return None
+
+    def read_version_file() -> tuple[str, str] | None:
+        for base in (source_package, source_tree):
+            for filename in VERSION_FILE_NAMES:
+                candidate = base / filename
+                if candidate.is_file():
+                    return filename, candidate.read_text(encoding="utf-8")
+        return None
+
+    resolution = resolve_pkg_version(
+        makefile, read_version_file, read_include, context=context
     )
-    if original is not None:
-        targets = [sdk_package / "VERSION"] if sdk_package is not None else []
-        if sdk_root is not None and not has_package_version:
-            # Preserve the two legacy lookup locations for the primary recipe.
-            targets.extend((sdk_root / "VERSION", sdk_root / "package" / "VERSION"))
-        for target in targets:
-            if target.exists() and target.read_text(encoding="utf-8") != original:
-                raise ValueError(f"conflicting VERSION already staged at {target}")
-            target.write_text(original, encoding="utf-8")
-    return version
+    if sdk_package is not None:
+        sdk_package = Path(sdk_package)
+        for name, _text in resolution.includes:
+            target = sdk_package / name
+            if target.is_symlink():
+                target.unlink()
+            target.write_text(include_paths[name], encoding="utf-8")
+        if resolution.version_file_text is not None and resolution.version_file_name:
+            target = sdk_package / resolution.version_file_name
+            if target.is_symlink():
+                target.unlink()
+            target.write_text(resolution.version_file_text, encoding="utf-8")
+    if (resolution.version_file_text is not None and sdk_root is not None
+            and source_package == source_tree):
+        # Preserve the two legacy lookup locations for the primary recipe.
+        for target in (Path(sdk_root) / "VERSION", Path(sdk_root) / "package" / "VERSION"):
+            if target.exists() and target.read_text(encoding="utf-8") != resolution.version_file_text:
+                raise VersionResolutionError(f"{context}: conflicting VERSION already staged at {target}")
+            target.write_text(resolution.version_file_text, encoding="utf-8")
+    return resolution.version
+
+
+def _read_git_file(runner, commit: str, path: str, directory: Path,
+                   depth: int = 0) -> str:
+    if depth > 8:
+        raise VersionResolutionError(f"too many symlink levels while reading {path}")
+    tree = runner(["git", "ls-tree", commit, "--", path], cwd=directory)
+    lines = tree.strip().splitlines()
+    if not lines:
+        raise FileNotFoundError(path)
+    fields = lines[0].split(None, 3)
+    if len(fields) < 4:
+        raise FileNotFoundError(path)
+    content = runner(["git", "show", f"{commit}:{path}"], cwd=directory)
+    if fields[0] == "120000":
+        target = content.strip()
+        resolved = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
+        return _read_git_file(runner, commit, resolved, directory, depth + 1)
+    return content
 
 
 def read_makefile_version(repository: str, commit: str, path: str, runner=run_command) -> str:
     """Read version inputs from the same immutable upstream commit."""
     if not SHA1.fullmatch(commit):
         raise ValueError(f"invalid immutable commit for {repository}: {commit}")
-    makefile = "Makefile" if path in ("", ".") else f"{path.rstrip('/')}/Makefile"
-    with tempfile.TemporaryDirectory() as directory:
+    package_dir = "" if path in ("", ".") else path.rstrip("/")
+    makefile = "Makefile" if not package_dir else f"{package_dir}/Makefile"
+    context = f"repository={repository} ref={commit} path={path}"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
         repository_dir = Path(directory)
         runner(["git", "init", "-q"], cwd=repository_dir)
         runner(["git", "remote", "add", "origin", repository], cwd=repository_dir)
         runner(["git", "fetch", "-q", "--depth", "1", "origin", commit], cwd=repository_dir)
-        source = runner(["git", "show", f"{commit}:{makefile}"], cwd=repository_dir)
+        try:
+            makefile_text = _read_git_file(runner, commit, makefile, repository_dir)
+        except FileNotFoundError as error:
+            raise VersionResolutionError(f"{context}: Makefile not found") from error
 
-        def read_version_file() -> str:
-            if path not in ("", "."):
+        def read_include(name: str) -> str | None:
+            candidates = []
+            if package_dir:
+                candidates.append(posixpath.join(package_dir, name))
+            candidates.append(name)
+            for candidate in candidates:
                 try:
-                    return runner(["git", "show", f"{commit}:{path.rstrip('/')}/VERSION"],
-                                  cwd=repository_dir)
-                except subprocess.CalledProcessError:
-                    pass
-            return runner(["git", "show", f"{commit}:VERSION"], cwd=repository_dir)
+                    return _read_git_file(runner, commit, candidate, repository_dir)
+                except FileNotFoundError:
+                    continue
+            return None
 
-        version, _ = resolve_pkg_version(source, read_version_file)
-        return version
+        def read_version_file() -> tuple[str, str] | None:
+            bases = [package_dir] if package_dir else []
+            bases.append("")
+            for base in bases:
+                for filename in VERSION_FILE_NAMES:
+                    candidate = posixpath.join(base, filename) if base else filename
+                    try:
+                        return filename, _read_git_file(
+                            runner, commit, candidate, repository_dir
+                        )
+                    except FileNotFoundError:
+                        continue
+            return None
+
+        return resolve_pkg_version(
+            makefile_text, read_version_file, read_include, context=context
+        ).version
 
 
 def download_rill_evidence(repository_url: str, tag: str, directory: Path, runner=run_command) -> dict:
@@ -310,6 +559,22 @@ def _rill_identity(entry: dict) -> dict:
     return {key: entry.get(key) for key in keys}
 
 
+def _read_package_version(version_reader, name: str, repository: str, ref: str,
+                          path: str) -> str:
+    print(
+        f"[source-lock] resolving {name}: repository={repository} ref={ref} path={path}",
+        file=sys.stderr,
+    )
+    try:
+        return version_reader(repository, ref, path)
+    except VersionResolutionError as error:
+        raise VersionResolutionError(f"package={name}: {error}") from error
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        raise VersionResolutionError(
+            f"package={name} repository={repository} ref={ref} path={path}: {error}"
+        ) from error
+
+
 def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
            rill_downloader=None, support_packages=None,
            support_path: Path = DEFAULT_SUPPORT) -> list[str]:
@@ -408,6 +673,7 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
         if track not in TRACKS:
             raise ValueError(f"package {name} uses unsupported track: {track!r}")
         if track == "pinned":
+            print(f"[source-lock] {name}: pinned track, not refreshed", file=sys.stderr)
             continue
         if not isinstance(repository, str) or not repository or not isinstance(path, str) or not path:
             raise ValueError(
@@ -420,14 +686,14 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
                     "support matrix has no rill-runtime"
                 )
             ref = package_commit
-            version = version_reader(repository, ref, path)
+            version = _read_package_version(version_reader, name, repository, ref, path)
         else:
             release = select_latest_stable(release_api(slug_from_repository(repository)))
             tag = release["tag_name"]
             ref = tag_resolver(repository, tag)
             if not isinstance(ref, str) or not SHA1.fullmatch(ref):
                 raise ValueError(f"{name} tag {tag} did not resolve to an immutable commit")
-            version = version_reader(repository, ref, path)
+            version = _read_package_version(version_reader, name, repository, ref, path)
         resolved.append((name, repository, path, ref, version))
 
     # Apply only after every upstream identity has been resolved successfully.
@@ -449,14 +715,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--package-path", help="path to the package recipe within --source-tree")
     parser.add_argument("--sdk-root", type=Path, help="stage the required VERSION into this SDK")
     parser.add_argument("--sdk-package", type=Path, help="stage VERSION beside this SDK package recipe")
+    parser.add_argument("--package-name", help="package name used in diagnostics")
     args = parser.parse_args(argv)
     if args.source_tree is not None:
         if args.package_path is None or args.write:
             parser.error("--source-tree requires --package-path and cannot be used with --write")
-        print(staged_source_version(args.source_tree, args.package_path, args.sdk_root, args.sdk_package))
+        print(staged_source_version(args.source_tree, args.package_path, args.sdk_root,
+                                    args.sdk_package, args.package_name))
         return 0
-    if args.package_path is not None or args.sdk_root is not None or args.sdk_package is not None:
-        parser.error("--package-path, --sdk-root and --sdk-package require --source-tree")
+    if (args.package_path is not None or args.sdk_root is not None
+            or args.sdk_package is not None or args.package_name is not None):
+        parser.error("--package-path, --sdk-root, --sdk-package and --package-name require --source-tree")
     lock = json.loads(args.lock.read_text(encoding="utf-8"))
     changes = update(lock)
     if args.write:
