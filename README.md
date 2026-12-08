@@ -23,7 +23,7 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 9 个软件包 · 源锁 `5a379046` · [构建 47779620324](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/47779620324)
+> **已发布** · 9 个软件包 · 源锁 `5a379046` · [构建 47968147644](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/47968147644)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
