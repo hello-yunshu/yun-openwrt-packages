@@ -11,7 +11,7 @@
     "luci-app-cloudflare-ip": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/luci-app-cloudflare-ip",
-      "ref": "d0183436d1f29fec1772bd4bd7f85cd3484df821",
+      "ref": "3af1c56cede86aff3cfd17a51de9b181ad3a84d0",
       "state": "locked",
       "packageVersion": "2.7.2"
     },
