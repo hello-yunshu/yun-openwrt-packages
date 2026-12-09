@@ -11,9 +11,9 @@
     "luci-app-cloudflare-ip": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/luci-app-cloudflare-ip",
-      "ref": "c5795a3232ef54ac3796574d7c4a1bfcaaaf492a",
+      "ref": "4a66c7a3b669fc478f2c1bd0eb4303ba643b9469",
       "state": "locked",
-      "packageVersion": "2.7.1"
+      "packageVersion": "2.7.2"
     },
     "luci-app-upnp-nat-relay": {
       "repository": "https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git",
