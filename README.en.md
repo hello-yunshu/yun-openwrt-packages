@@ -18,7 +18,7 @@ Check the release and `DISTRIB_ARCH` in `/etc/openwrt_release`, then follow the 
 | 24.10.8 | `opkg` | `24.10.8/<package-arch>/` |
 | 25.12.6 | `apk` | `25.12.6/<package-arch>/packages.adb` |
 
-Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt-packages/). Point APK sources at `packages.adb` directly. Use the versioned paths for new installs; legacy root indexes remain at [x86_64](x86_64/README.md) and [aarch64_generic](aarch64_generic/README.md).
+Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt-packages/). Point APK sources at `packages.adb` directly. Use the versioned paths for new installs; the bare `<arch>/packages.adb` path is kept working by mirroring the newest apk release on every publish, see [x86_64](x86_64/README.md) and [aarch64_generic](aarch64_generic/README.md).
 
 ## Packages
 

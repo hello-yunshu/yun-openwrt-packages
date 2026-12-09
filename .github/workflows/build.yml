@@ -756,6 +756,32 @@ jobs:
           set -euo pipefail
           mkdir -p site
           cp -a "$RUNNER_TEMP/indexed/." site/
+          # The bare <arch>/ path predates version-scoped directories and is still
+          # referenced by devices configured before 25.12.6 existed. Mirror the newest
+          # apk release into it on every publish so the root feed can never lag behind
+          # a release. The mirrored index is the same signed file as the versioned one.
+          python3 - <<'PY'
+          import json, shutil
+          from pathlib import Path
+          meta = json.loads(Path('metadata/mainstream-support.json').read_text())
+          apk_releases = sorted(r['version'] for r in meta['releases'] if r.get('packageFormat') == 'apk')
+          if not apk_releases:
+              raise SystemExit('no apk release is declared in metadata/mainstream-support.json')
+          latest = apk_releases[-1]
+          src_root = Path('site') / latest
+          if not src_root.is_dir():
+              raise SystemExit('missing indexed output for apk release %s' % latest)
+          mirrored = []
+          for arch_dir in sorted(p for p in src_root.iterdir() if p.is_dir()):
+              dst = Path('site') / arch_dir.name
+              if dst.exists():
+                  shutil.rmtree(dst)
+              shutil.copytree(arch_dir, dst)
+              mirrored.append(arch_dir.name)
+          if not mirrored:
+              raise SystemExit('no architecture directories to mirror for %s' % latest)
+          print('root feed mirrors %s: %s' % (latest, ', '.join(mirrored)))
+          PY
           cp "$RUNNER_TEMP/candidate/candidate.json" site/candidate.json
           cp "$RUNNER_TEMP/candidate/support-matrix.json" site/support-matrix.json
           cp "$RUNNER_TEMP/candidate/source-lock.json" site/source-lock.json

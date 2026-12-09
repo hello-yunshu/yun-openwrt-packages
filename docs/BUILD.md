@@ -105,6 +105,11 @@ $APK mkndx --allow-untrusted --keys-dir keys \
 
 ## 7. 发布
 
+> 现状：发布已由 `build.yml` 自动完成，本节仅保留手工流程用于排查与历史复现。
+> 不再需要手工把二进制提交到 `<arch>/`：`pages-artifact` 作业会把最新 apk 发行版镜像到根路径，
+> 仓库里只保留脚本、公钥与元数据。`src.lock` 也不再被流水线读取，现由
+> `metadata/source-lock.json` 作为唯一来源（`src.lock` 仅作可读摘要）。
+
 - [ ] 公钥必须是 **PEM**（`-----BEGIN PUBLIC KEY-----`）；两行 `untrusted comment:` 格式会被判
       `UNTRUSTED signature`
 - [ ] 把 `packages.adb` 与 `*.apk` 放进本仓库 `<arch>/` 目录

@@ -18,7 +18,7 @@
 | 24.10.8 | `opkg` | `24.10.8/<package-arch>/` |
 | 25.12.6 | `apk` | `25.12.6/<package-arch>/packages.adb` |
 
-路径相对于[软件源首页](https://hello-yunshu.github.io/yun-openwrt-packages/)。APK 源直接指向 `packages.adb`。新安装请使用版本化路径；历史根目录索引见 [x86_64](x86_64/README.md) 与 [aarch64_generic](aarch64_generic/README.md)。
+路径相对于[软件源首页](https://hello-yunshu.github.io/yun-openwrt-packages/)。APK 源直接指向 `packages.adb`。新安装请使用版本化路径；根路径 `<arch>/packages.adb` 保留兼容，由发布流水线在每次发布时自动镜像最新 apk 发行版，见 [x86_64](x86_64/README.md) 与 [aarch64_generic](aarch64_generic/README.md)。
 
 ## 软件包
 

@@ -1,24 +1,16 @@
-# x86_64/
+# x86_64/ — 根目录兼容索引
 
-历史根目录 APK feed 中的 `x86_64` 包与索引，不代表 OpenWrt 25.12.6 已完成资格验证。
-新 feed 使用 `25.12.6/x86_64/`；可用状态见 [支持矩阵](../docs/SUPPORT.md)。
-
-## 文件
-
-- `packages.adb` — 本架构的包索引（已签名）
-- `*.apk` — 包本体（每个都单独签名）
-
-## 当前内容
-
-| 包 | 版本 |
-| --- | --- |
-| `luci-app-nginx-manager` | 1.8.8-r1 |
-| `luci-app-cloudflare-ip` | 2.6.0-r13 |
-| `luci-app-upnp-nat-relay` | 1.3.13-r4 |
-| `luci-app-openclash` | 0.48.002 |
-
-旧设备端引用地址（GitHub Pages）：
+这个目录不再是手工维护的 feed 副本。`build.yml` 的 `pages-artifact` 作业在每次发布时，会把最新 apk 发行版中
+`x86_64` 架构的索引与包镜像到 GitHub Pages 的根路径：
 
 ```
 https://hello-yunshu.github.io/yun-openwrt-packages/x86_64/packages.adb
 ```
+
+镜像的 `packages.adb` 与版本化目录里是同一个已签名文件，所以根路径永远跟着发布走，不会落后于版本化目录。
+新安装仍建议使用 `25.12.6/x86_64/`，可用状态见 [支持矩阵](../docs/SUPPORT.md)。
+
+## 为什么仓库里没有包文件
+
+二进制由流水线产出并直接部署到 Pages；仓库只保留构建脚本、签名公钥与元数据。手工把 `*.apk` 提交到本目录
+会让它与已发布的索引脱节，因此这里不再存放副本。
