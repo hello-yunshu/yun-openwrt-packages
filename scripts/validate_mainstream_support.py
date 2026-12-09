@@ -97,8 +97,8 @@ def validate(data: dict | None = None) -> dict:
             # The effective version is recomputed on every upstream refresh.
             # "version" appends the revision to PKG_VERSION (5.3.4 -> 5.3.4.1)
             # and only suits packages whose source ref is independent of the
-            # version. "release" raises PKG_RELEASE instead (15 -> 1501) for
-            # source tarballs whose URL embeds PKG_VERSION.
+            # version. "release" preserves upstream PKG_RELEASE in the final
+            # package version (5.3.4.1-r15) when the source URL embeds PKG_VERSION.
             if not isinstance(local_revision, str) or not re.fullmatch(r"[1-9][0-9]*", local_revision):
                 raise ValueError(f"{name} localRevision must be a positive integer string")
             mode = item.get("localRevisionMode", "version")

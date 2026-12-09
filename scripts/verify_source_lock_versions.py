@@ -13,20 +13,25 @@ import json
 import sys
 from pathlib import Path
 
-from update_source_lock import VersionResolutionError, read_makefile_version
+from update_source_lock import VersionResolutionError, read_makefile_resolution
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LOCK = ROOT / "metadata/source-lock.json"
 
 
 def check_package(name: str, repository: str, ref: str, path: str,
-                  expected: str) -> tuple[str, str, str, str]:
+                  expected: str, expected_release: str | None = None) -> tuple[str, str, str, str]:
     try:
-        actual = read_makefile_version(repository, ref, path)
+        resolution = read_makefile_resolution(repository, ref, path)
     except (VersionResolutionError, OSError, ValueError) as error:
         return name, "ERROR", str(error), expected
-    status = "OK" if actual == expected else "MISMATCH"
-    return name, status, actual, expected
+    actual = resolution.version
+    expected_actual = expected
+    if expected_release is not None:
+        actual = f"{actual}-r{resolution.release or '?'}"
+        expected_actual = f"{expected}-r{expected_release}"
+    status = "OK" if actual == expected_actual else "MISMATCH"
+    return name, status, actual, expected_actual
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -37,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     lock = json.loads(args.lock.read_text(encoding="utf-8"))
     rows = [
         check_package(name, entry["repository"], entry["ref"], entry["path"],
-                      entry["packageVersion"])
+                      entry["packageVersion"], entry.get("packageRelease"))
         for name, entry in lock.get("packages", {}).items()
     ]
     rill = lock.get("rillRuntime")

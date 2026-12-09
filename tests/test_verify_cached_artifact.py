@@ -135,6 +135,47 @@ class VerifyCachedArtifactTests(unittest.TestCase):
                 self.verify(root)
             self.assertIn("missing build evidence", str(ctx.exception))
 
+    def test_mosdns_requires_matching_language_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cell = root / "out/25.12.6/x86_64"
+            cell.mkdir(parents=True)
+            package_bytes = b"main"
+            main_name = "luci-app-mosdns-1.7.15.3-r1.apk"
+            (cell / main_name).write_bytes(package_bytes)
+            language_bytes = b"language"
+            language_name = "luci-i18n-mosdns-zh-cn-26.298.37786~dbdd91a-r3.apk"
+            (cell / language_name).write_bytes(language_bytes)
+            evidence = {
+                "package": "luci-app-mosdns",
+                "openwrtVersion": "25.12.6",
+                "packageArch": "x86_64",
+                "packageFormat": "apk",
+                "sdkTag": "x86-64-v25.12.6",
+                "sourceRef": "a" * 40,
+                "packageVersion": "1.7.15.3",
+                "packageSha256": hashlib.sha256(package_bytes).hexdigest(),
+                "languagePackage": {
+                    "filename": language_name,
+                    "sha256": hashlib.sha256(language_bytes).hexdigest(),
+                    "compiledLmoVerified": True,
+                },
+            }
+            evidence_path = cell / "luci-app-mosdns.build-evidence.json"
+            evidence_path.write_text(json.dumps(evidence))
+            verify_cached.verify(
+                cell, package="luci-app-mosdns", openwrt_version="25.12.6",
+                package_arch="x86_64", package_format="apk", sdk_tag="x86-64-v25.12.6",
+                source_ref="a" * 40, expected_version="1.7.15.3",
+            )
+            (cell / language_name).unlink()
+            with self.assertRaisesRegex(ValueError, "missing language package"):
+                verify_cached.verify(
+                    cell, package="luci-app-mosdns", openwrt_version="25.12.6",
+                    package_arch="x86_64", package_format="apk", sdk_tag="x86-64-v25.12.6",
+                    source_ref="a" * 40, expected_version="1.7.15.3",
+                )
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

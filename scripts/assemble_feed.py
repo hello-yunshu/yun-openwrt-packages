@@ -25,6 +25,7 @@ SUPPORT = ROOT / "metadata/mainstream-support.json"
 QUALIFICATION_LEVELS = {"build-verified", "build-install-qualified", "device-runtime-qualified"}
 sys.path.insert(0, str(ROOT / "scripts"))
 from validate_mainstream_support import covers_release, validate as validate_support_matrix
+from package_versions import effective_package_version
 
 
 def expected_files(selected_packages: set[str] | None = None) -> dict[tuple[str, str], list[tuple[str, str]]]:
@@ -171,18 +172,43 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
                 if package_name == "rill-runtime"
                 else source_lock_data.get("packages", {}).get(package_name, {})
             )
+            language_copy = None
+            if package_name == "luci-app-mosdns":
+                language = evidence.get("languagePackage")
+                if not isinstance(language, dict):
+                    errors.append(f"{release}/{arch}: luci-app-mosdns lacks verified languagePackage evidence")
+                    continue
+                language_name = language.get("filename")
+                if (
+                    not isinstance(language_name, str)
+                    or not language_name.startswith("luci-i18n-mosdns-zh-cn-")
+                    or Path(language_name).name != language_name
+                    or not language_name.endswith(".apk")
+                ):
+                    errors.append(f"{release}/{arch}: invalid mosdns languagePackage filename")
+                    continue
+                language_artifact = source_dir / language_name
+                if not language_artifact.is_file():
+                    errors.append(f"{release}/{arch}: missing {language_name}")
+                    continue
+                if (
+                    language.get("sha256") != hashlib.sha256(language_artifact.read_bytes()).hexdigest()
+                    or language.get("compiledLmoVerified") is not True
+                ):
+                    errors.append(f"{release}/{arch}: mosdns languagePackage digest or LMO verification mismatch")
+                    continue
+                language_copy = (language_artifact, output / release / arch / language_name)
+            elif evidence.get("languagePackage") is not None:
+                errors.append(f"{release}/{arch}: unexpected languagePackage evidence for {package_name}")
+                continue
             if locked.get("state") == "locked":
                 expected_ref = locked.get("releaseTag") if package_name == "rill-runtime" else locked.get("ref")
                 if evidence.get("sourceRef") != expected_ref:
                     errors.append(f"{release}/{arch}: build evidence sourceRef differs from immutable source lock for {package_name}")
                     continue
                 item = data["packages"][package_name]
-                revision = item.get("localRevision")
-                mode = item.get("localRevisionMode", "version")
-                expected_version = (
-                    f"{locked.get('packageVersion')}.{revision}"
-                    if revision and mode == "version"
-                    else locked.get("packageVersion")
+                expected_version = effective_package_version(
+                    str(locked.get("packageVersion")), item
                 )
                 if expected_version:
                     filename = matches[0].name
@@ -212,6 +238,8 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
                 if full_version:
                     destination = output / release / arch / f"{package_name}-{full_version}{extension}"
             copy_plan.append((matches[0], destination))
+            if language_copy is not None:
+                copy_plan.append(language_copy)
             copy_plan.append((evidence_path, output / release / arch / evidence_path.name))
             for provenance in sorted(source_dir.glob("*.qualification.json")) + sorted(source_dir.glob("*.SHA256SUMS")):
                 copy_plan.append((provenance, output / release / arch / provenance.name))

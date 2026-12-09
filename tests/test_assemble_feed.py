@@ -26,13 +26,36 @@ class AssembleFeedTests(unittest.TestCase):
         mode = package_meta.get("localRevisionMode", "version")
         version = (
             f"{item.get('packageVersion')}.{local_revision}"
-            if local_revision and mode == "version"
+            if local_revision
             else item.get("packageVersion") or "1.0"
         )
         return (
             item.get("releaseTag") or item.get("ref") or "fixture-sha",
             version,
         )
+
+    def write_evidence(self, source_dir: Path, package: str, release: str, arch: str,
+                       extension: str, source_ref: str, package_version: str,
+                       package_bytes: bytes = b"fixture") -> None:
+        evidence = {
+            "package": package,
+            "openwrtVersion": release,
+            "packageArch": arch,
+            "packageFormat": "ipk" if extension == ".ipk" else "apk",
+            "packageSha256": hashlib.sha256(package_bytes).hexdigest(),
+            "sourceRef": source_ref,
+            "packageVersion": package_version,
+        }
+        if package == "luci-app-mosdns":
+            language_name = "luci-i18n-mosdns-zh-cn-fixture.apk"
+            language_bytes = b"fixture-language"
+            (source_dir / language_name).write_bytes(language_bytes)
+            evidence["languagePackage"] = {
+                "filename": language_name,
+                "sha256": hashlib.sha256(language_bytes).hexdigest(),
+                "compiledLmoVerified": True,
+            }
+        (source_dir / f"{package}.build-evidence.json").write_text(json.dumps(evidence))
 
     def test_stages_only_the_complete_matrix_under_release_scoped_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -52,15 +75,10 @@ class AssembleFeedTests(unittest.TestCase):
                         filename = f"{package}-{package_version}-r1.apk"
                     package_file = source_dir / filename
                     package_file.write_bytes(b"fixture")
-                    (source_dir / f"{package}.build-evidence.json").write_text(json.dumps({
-                        "package": package,
-                        "openwrtVersion": release,
-                        "packageArch": arch,
-                        "packageFormat": "ipk" if extension == ".ipk" else "apk",
-                        "packageSha256": hashlib.sha256(b"fixture").hexdigest(),
-                        "sourceRef": source_ref,
-                        "packageVersion": package_version,
-                    }))
+                    self.write_evidence(
+                        source_dir, package, release, arch, extension,
+                        source_ref, package_version,
+                    )
             count = assemble_feed.stage(artifacts, output)
             self.assertEqual(count, sum(len(v) for v in assemble_feed.expected_files().values()))
             cfi_version = self.fixture_identity("luci-app-cloudflare-ip")[1]
@@ -105,15 +123,10 @@ class AssembleFeedTests(unittest.TestCase):
                         filename = f"{package}-{package_version}-r7.apk"
                     package_file = source_dir / filename
                     package_file.write_bytes(b"fixture")
-                    (source_dir / f"{package}.build-evidence.json").write_text(json.dumps({
-                        "package": package,
-                        "openwrtVersion": release,
-                        "packageArch": arch,
-                        "packageFormat": "ipk" if extension == ".ipk" else "apk",
-                        "packageSha256": hashlib.sha256(b"fixture").hexdigest(),
-                        "sourceRef": source_ref,
-                        "packageVersion": package_version,
-                    }))
+                    self.write_evidence(
+                        source_dir, package, release, arch, extension,
+                        source_ref, package_version,
+                    )
             with mock.patch.dict(os.environ, {"FEED_BUILD_ID": "run-42"}):
                 assemble_feed.stage(artifacts, output, packages)
             manager_version = self.fixture_identity("luci-app-performance-manager-all")[1]
@@ -156,15 +169,11 @@ class AssembleFeedTests(unittest.TestCase):
                     filename = f"{package}_{package_version}_all.ipk" if extension == ".ipk" else f"{package}-{package_version}-r1.apk"
                     artifact = source_dir / filename
                     artifact.write_bytes(b"fixture")
-                    (source_dir / f"{package}.build-evidence.json").write_text(json.dumps({
-                        "package": package,
-                        "openwrtVersion": release,
-                        "packageArch": arch,
-                        "packageFormat": "ipk" if extension == ".ipk" else "apk",
-                        "packageSha256": hashlib.sha256(b"fixture").hexdigest(),
-                        "sourceRef": "f" * 40 if release == "24.10.8" and arch == "x86_64" else source_ref,
-                        "packageVersion": package_version,
-                    }))
+                    self.write_evidence(
+                        source_dir, package, release, arch, extension,
+                        "f" * 40 if release == "24.10.8" and arch == "x86_64" else source_ref,
+                        package_version,
+                    )
             with self.assertRaisesRegex(ValueError, "sourceRef differs from immutable source lock"):
                 assemble_feed.stage(artifacts, output, packages)
             self.assertFalse(output.exists())
@@ -188,15 +197,10 @@ class AssembleFeedTests(unittest.TestCase):
                         filename = f"{package}-{package_version}-r1.apk"
                     package_file = source_dir / filename
                     package_file.write_bytes(b"fixture")
-                    (source_dir / f"{package}.build-evidence.json").write_text(json.dumps({
-                        "package": package,
-                        "openwrtVersion": release,
-                        "packageArch": arch,
-                        "packageFormat": "ipk" if extension == ".ipk" else "apk",
-                        "packageSha256": hashlib.sha256(b"fixture").hexdigest(),
-                        "sourceRef": source_ref,
-                        "packageVersion": package_version,
-                    }))
+                    self.write_evidence(
+                        source_dir, package, release, arch, extension,
+                        source_ref, package_version,
+                    )
             assemble_feed.stage(artifacts, output, packages)
             candidate = json.loads((output / "candidate.json").read_text())
             self.assertEqual(candidate["status"], "partial-candidate")

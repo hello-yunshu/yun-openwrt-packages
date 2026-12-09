@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from package_versions import display_package_version
 README = ROOT / "README.md"
 README_EN = ROOT / "README.en.md"
 SUPPORT = ROOT / "metadata/mainstream-support.json"
@@ -81,16 +83,18 @@ def package_version(name: str, lock: dict, support: dict) -> str:
         entry = lock.get("rillRuntime", {})
         tag = str(entry.get("releaseTag") or "")
         return tag.removeprefix("v") or str(entry.get("packageVersion") or "—")
-    version = str(lock.get("packages", {}).get(name, {}).get("packageVersion") or "—")
+    entry = lock.get("packages", {}).get(name, {})
+    version = str(entry.get("packageVersion") or "—")
     meta = support.get("packages", {}).get(name, {})
     revision = meta.get("localRevision")
-    if not revision:
+    release_mode = meta.get("localRevisionMode", "version") == "release"
+    if not revision and not release_mode:
         return version
-    # "version" appends the revision to PKG_VERSION (1.7.15 -> 1.7.15.1);
-    # "release" keeps PKG_VERSION and bumps PKG_RELEASE (5.3.4 -> 5.3.4-r1).
-    if meta.get("localRevisionMode", "version") == "version":
-        return f"{version}.{revision}"
-    return f"{version}-r{revision}"
+    # Both modes append the local revision to the package version. Release mode
+    # additionally preserves the upstream PKG_RELEASE (5.3.4.1-r15).
+    return display_package_version(
+        version, entry.get("packageRelease"), {**meta, "name": name}
+    )
 
 
 def coverage(name: str, support: dict, english: bool = False) -> str:

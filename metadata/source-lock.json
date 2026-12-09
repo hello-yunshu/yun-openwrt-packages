@@ -48,6 +48,7 @@
       "path": "mosdns",
       "ref": "dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b",
       "packageVersion": "5.3.4",
+      "packageRelease": "15",
       "state": "locked"
     },
     "luci-app-mosdns": {

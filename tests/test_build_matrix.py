@@ -57,7 +57,7 @@ class BuildMatrixTests(unittest.TestCase):
             mode = package.get("localRevisionMode", "version")
             expected_versions[name] = (
                 f"{entry['packageVersion']}.{revision}"
-                if revision and mode == "version"
+                if revision
                 else entry["packageVersion"]
             )
         expected_versions["rill-runtime"] = lock["rillRuntime"]["packageVersion"]
@@ -78,16 +78,35 @@ class BuildMatrixTests(unittest.TestCase):
             for row in rows
             if row["package"] == "luci-app-mosdns"
         }
-        self.assertEqual(versions, {"1.7.16.2"})
+        self.assertEqual(versions, {"1.7.16.3"})
 
-    def test_release_mode_keeps_pkg_version(self):
-        # mosdns embeds PKG_VERSION in PKG_SOURCE_URL, so its local revision
-        # must be applied to PKG_RELEASE instead of the version string.
+    def test_release_mode_preserves_upstream_release_and_source_version(self):
+        # The package metadata VERSION is overridden without changing
+        # PKG_VERSION, which is embedded in mosdns's source tarball URL.
+        lock = json.loads(build_matrix.SOURCE_LOCK.read_text())
+        locked = lock["packages"]["mosdns"]
+        source_version = locked["packageVersion"]
+        source_release = locked["packageRelease"]
         rows = build_matrix.generate("available-only")
         mosdns = next(row for row in rows if row["package"] == "mosdns")
         self.assertEqual(mosdns["localRevisionMode"], "release")
-        self.assertEqual(mosdns["localVersion"], "")
-        self.assertEqual(mosdns["expectedPackageVersion"], "5.3.4")
+        self.assertEqual(mosdns["sourcePackageVersion"], source_version)
+        self.assertEqual(mosdns["packageRelease"], source_release)
+        self.assertEqual(mosdns["localVersion"], f"{source_version}.1")
+        self.assertEqual(mosdns["expectedPackageVersion"], f"{source_version}.1")
+
+    def test_release_mode_rebases_version_and_upstream_release(self):
+        lock = json.loads(build_matrix.SOURCE_LOCK.read_text())
+        lock["packages"]["mosdns"]["packageVersion"] = "5.3.5"
+        lock["packages"]["mosdns"]["packageRelease"] = "16"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "source-lock.json"
+            path.write_text(json.dumps(lock), encoding="utf-8")
+            with mock.patch.object(build_matrix, "SOURCE_LOCK", path):
+                rows = build_matrix.generate("available-only")
+        mosdns = next(row for row in rows if row["package"] == "mosdns")
+        self.assertEqual(mosdns["localVersion"], "5.3.5.1")
+        self.assertEqual(mosdns["packageRelease"], "16")
 
     def test_runtime_manager_is_locked_to_the_rill_source_commit(self):
         rows = build_matrix.generate("available-only")

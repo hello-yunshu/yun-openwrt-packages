@@ -60,6 +60,28 @@ class StaticLinkPatchTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 patcher.apply(makefile)
 
+    def test_package_version_override_preserves_source_version_and_release(self):
+        source = MAKEFILE.replace(
+            "PKG_NAME:=mosdns\n",
+            "PKG_NAME:=mosdns\nPKG_VERSION:=5.3.4\nPKG_RELEASE:=15\n",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            makefile = self._write(tmp, source)
+            self.assertTrue(patcher.apply_package_version(makefile, "5.3.4.1-r15"))
+            text = makefile.read_text(encoding="utf-8")
+            self.assertIn("PKG_VERSION:=5.3.4", text)
+            self.assertIn("PKG_RELEASE:=15", text)
+            package_block = text.split("define Package/mosdns", 1)[1].split("endef", 1)[0]
+            self.assertIn("VERSION:=5.3.4.1-r15", package_block)
+            self.assertFalse(patcher.apply_package_version(makefile, "5.3.4.1-r15"))
+            self.assertIn("VERSION:=5.3.4.1-r15", makefile.read_text(encoding="utf-8"))
+
+    def test_package_version_override_rejects_incomplete_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            makefile = self._write(tmp)
+            with self.assertRaises(SystemExit):
+                patcher.apply_package_version(makefile, "5.3.4.1")
+
 
 if __name__ == "__main__":
     unittest.main()

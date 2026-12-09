@@ -259,7 +259,7 @@
       "releaseSeries": [
         "25.12"
       ],
-      "localRevision": "2",
+      "localRevision": "3",
       "qualificationState": "pending-current-source-build"
     }
   },

@@ -59,9 +59,10 @@ class FakeUpstream:
         return commit_for(tag)
 
     def read_version(self, repository, commit, path):
-        if path == "package/rill-runtime-manager":
-            return self.manager_version
-        return self.standard_version
+        return update_source_lock.VersionResolution(
+            version=self.manager_version if path == "package/rill-runtime-manager" else self.standard_version,
+            release="1",
+        )
 
     def download(self, repository_url, tag, directory):
         return {
@@ -97,7 +98,10 @@ class MatchingLockUpstream:
     def read_version(self, repository, commit, path):
         for entry in self.packages.values():
             if entry["ref"] == commit and entry.get("path") == path:
-                return entry["packageVersion"]
+                return update_source_lock.VersionResolution(
+                    version=entry["packageVersion"],
+                    release=entry.get("packageRelease"),
+                )
         raise AssertionError(f"unexpected package source: {commit} {path}")
 
     def download(self, repository_url, tag, directory):
@@ -260,6 +264,39 @@ class UpdateSourceLockTests(unittest.TestCase):
         self.assertEqual(entry["packageVersion"], upstream.standard_version)
         self.assertEqual(entry["state"], "locked")
         self.assertTrue(changes)
+
+    def test_release_mode_records_upstream_package_release(self):
+        upstream = FakeUpstream()
+        lock = {"schemaVersion": 1, "packages": {}}
+        support = {
+            "mosdns": {
+                "repository": "https://github.com/sbwml/luci-app-mosdns.git",
+                "path": "mosdns",
+                "localRevision": "1",
+                "localRevisionMode": "release",
+            }
+        }
+        apply_update(lock, upstream, support_packages=support)
+        entry = lock["packages"]["mosdns"]
+        self.assertEqual(entry["packageVersion"], upstream.standard_version)
+        self.assertEqual(entry["packageRelease"], "1")
+
+    def test_release_mode_rejects_missing_numeric_package_release(self):
+        upstream = FakeUpstream()
+        upstream.read_version = lambda repository, commit, path: (
+            update_source_lock.VersionResolution(upstream.standard_version)
+        )
+        lock = {"schemaVersion": 1, "packages": {}}
+        support = {
+            "mosdns": {
+                "repository": "https://github.com/sbwml/luci-app-mosdns.git",
+                "path": "mosdns",
+                "localRevision": "1",
+                "localRevisionMode": "release",
+            }
+        }
+        with self.assertRaisesRegex(ValueError, "cannot resolve numeric PKG_RELEASE"):
+            apply_update(lock, upstream, support_packages=support)
 
     def test_support_matrix_pinned_track_never_touches_upstream_releases(self):
         class NoContactUpstream:

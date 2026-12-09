@@ -136,7 +136,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/out
           key: >-
-            yun-feed-pkg-v1-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'keys/yun-feed.rsa.pub') }}
+            yun-feed-pkg-v2-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/luci_i18n_version.py', 'scripts/verify_mosdns_i18n.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'metadata/source-lock.json', 'keys/yun-feed.rsa.pub') }}
 
       - name: Report incremental build decision
         env:
@@ -325,12 +325,14 @@ jobs:
           LOCAL_VERSION: ${{ matrix.localVersion }}
           LOCAL_REVISION: ${{ matrix.localRevision }}
           LOCAL_REVISION_MODE: ${{ matrix.localRevisionMode }}
+          PACKAGE_RELEASE: ${{ matrix.packageRelease }}
         run: |
           set -euo pipefail
           # 同名同版本但内容不同的坑：OpenWrt-Add 的 mosdns-5.3.4-r15 与本 feed
-          # 的补丁版 apk 版本字符串完全一致，apk 会判「已满足」而不替换。给声明了
-          # localRevision 的包把 PKG_VERSION 提升一个数字位（5.3.4 -> 5.3.4.1），
-          # 版本比较天然胜出，上游发 5.3.5 后仍能正常升级。
+          # 的补丁版 apk 版本字符串完全一致，apk 会判「已满足」而不替换。声明了
+          # localRevision 的包把 Yun 修订加入最终包版本（5.3.4 -> 5.3.4.1），
+          # 版本比较天然胜出，上游发 5.3.5 后仍能正常升级。release 模式只覆盖
+          # Package/<name> VERSION，不改用于源码 URL 的全局 PKG_VERSION。
           # localVersion 由 build_matrix 按 source-lock 现算，上游刷新后自动变成
           # 5.3.5.1，不需要手工改 metadata。
           #
@@ -341,24 +343,21 @@ jobs:
           local_revision="$LOCAL_REVISION"
           local_version="$LOCAL_VERSION"
           if [ "$local_mode" = "release" ] && [ -n "$local_revision" ]; then
-            # 源码 tarball 的 PKG_SOURCE_URL 直接拼 PKG_VERSION（mosdns 是
-            # codeload .../v$(PKG_VERSION)），改版本号会下载不存在的 tag，所以
-            # 这类包只抬 PKG_RELEASE：15 -> 1501。100 是两位本地修订号字段，
-            # 不是跳过 100 个版本；上游升到 r16 会按 1601 自动重算。
+            # Keep PKG_VERSION and PKG_RELEASE untouched: mosdns embeds
+            # PKG_VERSION in its source tarball URL and build directory. Only
+            # Package/mosdns VERSION is overridden later, yielding e.g.
+            # 5.3.4.1-r15 and preserving the upstream release for upgrades.
             case "$local_revision" in
               *[!0-9]*) echo "localRevision 非数字：${local_revision}" >&2; exit 1 ;;
             esac
             mkfile="$(readlink -f "package/${PKG_NAME}")/Makefile"
             test -f "$mkfile" || { echo "找不到 Makefile：$mkfile" >&2; exit 1; }
             upstream_release="$(sed -n 's/^PKG_RELEASE:=//p' "$mkfile" | head -n1)"
-            case "$upstream_release" in
-              ''|*[!0-9]*) echo "PKG_RELEASE 缺失或非数字：$mkfile" >&2; exit 1 ;;
-            esac
-            local_release=$(( upstream_release * 100 + local_revision ))
-            sed -i "s|^PKG_RELEASE:=.*$|PKG_RELEASE:=${local_release}|" "$mkfile"
-            grep -qx "PKG_RELEASE:=${local_release}" "$mkfile" ||
-              { echo "本地 release 写入失败：$mkfile" >&2; exit 1; }
-            echo "本地 release：${PKG_NAME} ${upstream_release} -> ${local_release}"
+            test "$upstream_release" = "$PACKAGE_RELEASE" || {
+              echo "PKG_RELEASE ${upstream_release} does not match source lock ${PACKAGE_RELEASE}" >&2
+              exit 1
+            }
+            echo "保留源码身份：${PKG_NAME} ${local_version}-r${upstream_release}"
           elif [ -n "$local_version" ]; then
             mkfile="$(readlink -f "package/${PKG_NAME}")/Makefile"
             test -f "$mkfile" || { echo "找不到 Makefile：$mkfile" >&2; exit 1; }
@@ -374,9 +373,17 @@ jobs:
             echo "本地版本：${PKG_NAME} ${upstream_version} -> ${local_version}"
           fi
           if [ "$PKG_NAME" = "luci-app-mosdns" ]; then
-            python3 "$GITHUB_WORKSPACE/scripts/patch_luci_mosdns_ui.py" "$(readlink -f "package/${PKG_NAME}")"
+            i18n_version=$(python3 "$GITHUB_WORKSPACE/scripts/luci_i18n_version.py" \
+              /tmp/pkg-src --revision "$LOCAL_REVISION")
+            python3 "$GITHUB_WORKSPACE/scripts/patch_luci_mosdns_ui.py" \
+              "$(readlink -f "package/${PKG_NAME}")" --po-version "$i18n_version"
+            echo "LuCI translation version: ${i18n_version}"
           fi
           echo "CONFIG_PACKAGE_${PKG_NAME}=y" >> .config
+          if [ "$PKG_NAME" = "luci-app-mosdns" ]; then
+            echo 'CONFIG_LUCI_LANG_zh_Hans=y' >> .config
+            echo 'CONFIG_PACKAGE_luci-i18n-mosdns-zh-cn=y' >> .config
+          fi
           make defconfig </dev/null
           make package/feeds/luci/luci-base/host/compile V=s -j"$(nproc)" </dev/null
           # Go 包的 PKG_BUILD_DEPENDS:=golang/host 只在全局 `make package/compile`
@@ -404,9 +411,13 @@ jobs:
               # 或任何非目标 rootfs 里 execve 直接 ENOENT，门禁的实跑项就废了。
               # 上游 workflow 也是这么改的，改完与它发布的二进制一致。
               python3 "$GITHUB_WORKSPACE/scripts/patch_mosdns_static.py" \
-                "$(readlink -f package/mosdns)/Makefile"
+                "$(readlink -f package/mosdns)/Makefile" \
+                --package-version "${local_version}-r${PACKAGE_RELEASE}"
               ;;
           esac
+          # luci-app-mosdns's recipe also defines its i18n sibling packages;
+          # enabling CONFIG_PACKAGE_luci-i18n-mosdns-zh-cn above makes the
+          # same package-directory compile emit the required language APK.
           make "package/${PKG_NAME}/compile" V=s -j"$(nproc)" </dev/null
       - name: Verify restored artifact identity
         if: ${{ steps.pkg-cache.outputs.cache-hit == 'true' }}
@@ -466,9 +477,27 @@ jobs:
           output="$RUNNER_TEMP/out/$OPENWRT_VERSION/$PACKAGE_ARCH"
           mkdir -p "$output"
           cp "${packages[0]}" "$output/"
+          i18n_evidence='null'
+          if [ "$PKG_NAME" = luci-app-mosdns ]; then
+            mapfile -t i18n_packages < <(find bin/packages -type f \
+              -name 'luci-i18n-mosdns-zh-cn-*.apk' -print | sort)
+            test "${#i18n_packages[@]}" -eq 1 || {
+              echo "expected exactly one luci-i18n-mosdns-zh-cn APK, found ${#i18n_packages[@]}" >&2
+              exit 1
+            }
+            cp "${i18n_packages[0]}" "$output/"
+            python3 "$GITHUB_WORKSPACE/scripts/verify_mosdns_i18n.py" \
+              "${i18n_packages[0]}" \
+              --apk-tool "$PWD/staging_dir/host/bin/apk" \
+              --evidence "$output/luci-app-mosdns.zh-cn-i18n.json"
+            i18n_evidence=$(cat "$output/luci-app-mosdns.zh-cn-i18n.json")
+          fi
           if [ "$PKG_FORMAT" = apk ]; then
             test -x staging_dir/host/bin/apk
             staging_dir/host/bin/apk --keys-dir "$GITHUB_WORKSPACE/keys" verify "$output/$(basename "${packages[0]}")"
+            if [ "$PKG_NAME" = luci-app-mosdns ]; then
+              staging_dir/host/bin/apk --keys-dir "$GITHUB_WORKSPACE/keys" verify "$output/$(basename "${i18n_packages[0]}")"
+            fi
           fi
           # mosdns ships as one package name/version in two incompatible
           # flavours: upstream (no sbwml patches) and patched.  luci-app-mosdns
@@ -483,7 +512,7 @@ jobs:
               --apk-tool "$PWD/staging_dir/host/bin/apk"
           fi
           PACKAGE_SHA256=$(sha256sum "$output/$(basename "${packages[0]}")" | awk '{print $1}')
-          export PKG_NAME PKG_FORMAT OPENWRT_VERSION PACKAGE_ARCH OPENWRT_TARGET OPENWRT_SUBTARGET SDK_TAG SOURCE_REF PACKAGE_SHA256 EXPECTED_PACKAGE_VERSION
+          export PKG_NAME PKG_FORMAT OPENWRT_VERSION PACKAGE_ARCH OPENWRT_TARGET OPENWRT_SUBTARGET SDK_TAG SOURCE_REF PACKAGE_SHA256 EXPECTED_PACKAGE_VERSION i18n_evidence
           python3 - <<'PY'
           import json, os
           evidence = {
@@ -498,6 +527,8 @@ jobs:
               "packageVersion": os.environ.get("EXPECTED_PACKAGE_VERSION", ""),
               "packageSha256": os.environ["PACKAGE_SHA256"],
           }
+          if os.environ.get("i18n_evidence", "null") != "null":
+              evidence["languagePackage"] = json.loads(os.environ["i18n_evidence"])
           with open(os.path.join(os.environ["RUNNER_TEMP"], "out", evidence["openwrtVersion"], evidence["packageArch"], evidence["package"] + ".build-evidence.json"), "w") as stream:
               json.dump(evidence, stream, indent=2, sort_keys=True)
               stream.write("\n")
