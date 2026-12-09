@@ -42,6 +42,7 @@ LOCK = {
         "mosdns": {
             "repository": "https://github.com/sbwml/luci-app-mosdns.git",
             "packageVersion": "5.3.4",
+            "packageRelease": "15",
         },
     },
     "rillRuntime": {
@@ -68,7 +69,7 @@ Tail.
 class UpdateReadmeTests(unittest.TestCase):
     def test_versions_follow_local_revision_modes(self):
         self.assertEqual(update_readme.package_version("luci-app-mosdns", LOCK, SUPPORT), "1.7.15.1")
-        self.assertEqual(update_readme.package_version("mosdns", LOCK, SUPPORT), "5.3.4-r1")
+        self.assertEqual(update_readme.package_version("mosdns", LOCK, SUPPORT), "5.3.4.1-r15")
         self.assertEqual(update_readme.package_version("rill-runtime", LOCK, SUPPORT), "1.5.6-r11")
         self.assertEqual(update_readme.package_version("rill-runtime-manager", LOCK, SUPPORT), "1.0.0")
 
@@ -78,6 +79,7 @@ class UpdateReadmeTests(unittest.TestCase):
         names = [row.split("]")[0].split("[")[1] for row in rows]
         self.assertEqual(names, ["luci-app-mosdns", "rill-runtime", "rill-runtime-manager", "mosdns"])
         self.assertIn("| 1.7.15.1 | 25.12 · 2 种架构 |", block)
+        self.assertIn("| 5.3.4.1-r15 | 25.12 · 2 种架构 |", block)
         self.assertIn("| 1.5.6-r11 | 24.10 / 25.12 |", block)
 
     def test_candidate_summary_and_idempotent_replace(self):

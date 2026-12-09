@@ -87,6 +87,23 @@ def verify(
                 f"{source_dir}: cached evidence {key} mismatch for {package}: "
                 f"{evidence.get(key)!r} != {want!r}"
             )
+    language = evidence.get("languagePackage")
+    if package == "luci-app-mosdns":
+        if not isinstance(language, dict):
+            raise ValueError(f"{source_dir}: missing verified languagePackage evidence")
+        filename = language.get("filename")
+        if not isinstance(filename, str) or Path(filename).name != filename:
+            raise ValueError(f"{source_dir}: invalid languagePackage filename")
+        language_artifact = source_dir / filename
+        if not language_artifact.is_file():
+            raise ValueError(f"{source_dir}: missing language package {filename}")
+        actual_language_sha = hashlib.sha256(language_artifact.read_bytes()).hexdigest()
+        if language.get("sha256") != actual_language_sha:
+            raise ValueError(f"{source_dir}: languagePackage sha256 mismatch")
+        if language.get("compiledLmoVerified") is not True:
+            raise ValueError(f"{source_dir}: language package was not compiled-LMO verified")
+    elif language is not None:
+        raise ValueError(f"{source_dir}: unexpected languagePackage evidence for {package}")
     return artifact
 
 

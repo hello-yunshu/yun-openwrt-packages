@@ -151,6 +151,7 @@ class VersionResolution(NamedTuple):
     version_file_name: str | None = None
     includes: tuple[tuple[str, str], ...] = ()
     strategies: tuple[str, ...] = ()
+    release: str | None = None
 
 
 def _assignment_pairs(text: str) -> list[tuple[str, str]]:
@@ -308,12 +309,15 @@ def _resolve_pkg_version(makefile: str,
             "PKG_SOURCE_VERSION is an immutable commit, not a package version; "
             "define PKG_VERSION or a VERSION file"
         )
+    raw_release = variables.get("PKG_RELEASE", "").strip()
+    release = raw_release if re.fullmatch(r"[0-9]+", raw_release) else None
     return VersionResolution(
         version=version,
         version_file_text=original,
         version_file_name=version_file_name,
         includes=tuple(include_texts),
         strategies=tuple(attempted),
+        release=release,
     )
 
 
@@ -403,8 +407,9 @@ def _read_git_file(runner, commit: str, path: str, directory: Path,
     return content
 
 
-def read_makefile_version(repository: str, commit: str, path: str, runner=run_command) -> str:
-    """Read version inputs from the same immutable upstream commit."""
+def read_makefile_resolution(repository: str, commit: str, path: str,
+                             runner=run_command) -> VersionResolution:
+    """Read version and release inputs from the same immutable upstream commit."""
     if not SHA1.fullmatch(commit):
         raise ValueError(f"invalid immutable commit for {repository}: {commit}")
     package_dir = "" if path in ("", ".") else path.rstrip("/")
@@ -448,7 +453,12 @@ def read_makefile_version(repository: str, commit: str, path: str, runner=run_co
 
         return resolve_pkg_version(
             makefile_text, read_version_file, read_include, context=context
-        ).version
+        )
+
+
+def read_makefile_version(repository: str, commit: str, path: str, runner=run_command) -> str:
+    """Read only the package version; retained for callers that do not need release."""
+    return read_makefile_resolution(repository, commit, path, runner).version
 
 
 def download_rill_evidence(repository_url: str, tag: str, directory: Path, runner=run_command) -> dict:
@@ -519,11 +529,15 @@ def _declared_source(metadata: dict, entry: dict | None) -> tuple[str | None, st
 
 
 def _package_identity(entry: dict) -> dict:
-    return {key: entry.get(key) for key in ("repository", "path", "ref", "packageVersion", "state")}
+    keys = ["repository", "path", "ref", "packageVersion", "state"]
+    if entry.get("packageRelease") is not None:
+        keys.insert(4, "packageRelease")
+    return {key: entry.get(key) for key in keys}
 
 
 def _apply_package(packages: dict, name: str, repository: str, path: str, ref: str,
-                   version: str, changes: list[str]) -> None:
+                   version: str, changes: list[str], *, release: str | None = None,
+                   release_mode: bool = False) -> None:
     desired = {
         "repository": repository,
         "path": path,
@@ -531,6 +545,12 @@ def _apply_package(packages: dict, name: str, repository: str, path: str, ref: s
         "packageVersion": version,
         "state": "locked",
     }
+    if release_mode:
+        if release is None:
+            raise VersionResolutionError(
+                f"{name}: cannot resolve numeric PKG_RELEASE required by release mode"
+            )
+        desired["packageRelease"] = release
     existing = packages.get(name)
     if existing is None:
         packages[name] = desired
@@ -540,6 +560,8 @@ def _apply_package(packages: dict, name: str, repository: str, path: str, ref: s
         return
     old_ref = existing.get("ref")
     old_version = existing.get("packageVersion")
+    if not release_mode:
+        existing.pop("packageRelease", None)
     existing.update(desired)
     if old_ref != ref:
         changes.append(f"{name}: {old_ref or 'unset'} -> {ref}")
@@ -588,7 +610,7 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
     """
     release_api = release_api or fetch_releases
     tag_resolver = tag_resolver or resolve_tag_commit
-    version_reader = version_reader or read_makefile_version
+    version_reader = version_reader or read_makefile_resolution
     rill_downloader = rill_downloader or download_rill_evidence
 
     if support_packages is None:
@@ -679,6 +701,7 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
             raise ValueError(
                 f"package {name} must declare repository and path in the support matrix or source lock"
             )
+        release_mode = metadata.get("localRevisionMode") == "release"
         if track == "rill-release":
             if package_commit is None:
                 raise ValueError(
@@ -686,15 +709,23 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
                     "support matrix has no rill-runtime"
                 )
             ref = package_commit
-            version = _read_package_version(version_reader, name, repository, ref, path)
+            resolved_version = _read_package_version(version_reader, name, repository, ref, path)
         else:
-            release = select_latest_stable(release_api(slug_from_repository(repository)))
-            tag = release["tag_name"]
+            release_info = select_latest_stable(release_api(slug_from_repository(repository)))
+            tag = release_info["tag_name"]
             ref = tag_resolver(repository, tag)
             if not isinstance(ref, str) or not SHA1.fullmatch(ref):
                 raise ValueError(f"{name} tag {tag} did not resolve to an immutable commit")
-            version = _read_package_version(version_reader, name, repository, ref, path)
-        resolved.append((name, repository, path, ref, version))
+            resolved_version = _read_package_version(version_reader, name, repository, ref, path)
+        if isinstance(resolved_version, VersionResolution):
+            version = resolved_version.version
+            package_release = resolved_version.release
+        else:
+            version = resolved_version
+            # Injectable test readers may return only a version string. An
+            # existing immutable release remains valid only for that same ref.
+            package_release = entry.get("packageRelease") if entry.get("ref") == ref else None
+        resolved.append((name, repository, path, ref, version, package_release, release_mode))
 
     # Apply only after every upstream identity has been resolved successfully.
     changes: list[str] = []
@@ -702,8 +733,11 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
         old_tag = previous_rill.get("releaseTag")
         changes.append(f"rill-runtime: {old_tag or 'unset'} -> {desired_rill['releaseTag']}")
         lock["rillRuntime"] = desired_rill
-    for name, repository, path, ref, version in resolved:
-        _apply_package(packages, name, repository, path, ref, version, changes)
+    for name, repository, path, ref, version, package_release, release_mode in resolved:
+        _apply_package(
+            packages, name, repository, path, ref, version, changes,
+            release=package_release, release_mode=release_mode,
+        )
     return changes
 
 

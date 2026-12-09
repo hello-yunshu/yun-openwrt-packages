@@ -71,12 +71,12 @@
 
 | 包 | 模式 | 上游 | 本 feed | 上游下次发版后 |
 |---|---|---|---|---|
-| `luci-app-mosdns` | `version`（默认） | 1.7.15 | 1.7.15.2 | 1.7.16 → 自动变成 1.7.16.2 |
-| `mosdns` | `release` | 5.3.4-r15 | 5.3.4-r1501 | r16 → 自动变成 r1601 |
+| `luci-app-mosdns` | `version`（默认） | 1.7.15-r1 | 1.7.15.3-r1 | 1.7.16 → 自动变成 1.7.16.3 |
+| `mosdns` | `release` | 5.3.4-r15 | 5.3.4.1-r15 | 5.3.5-r16 → 自动变成 5.3.5.1-r16 |
 
-`version` 模式把修订号加到 `PKG_VERSION` 上，只适用于源码引用与版本号解耦的包（`luci-app-mosdns` 用固定的 `PKG_SOURCE_VERSION`）。`release` 模式只抬 `PKG_RELEASE`，用于源码 tarball 的包：`mosdns` 的 `PKG_SOURCE_URL` 是 `codeload.github.com/.../tar.gz/v$(PKG_VERSION)`，把版本改成 `5.3.4.1` 会去下载不存在的 `v5.3.4.1`，且 `PKG_BUILD_DIR` 也会与解压目录不一致，所以只能改 release。
+两种模式都把 Yun 修订号加到最终包版本的数字段；`release` 模式额外保留上游 `PKG_RELEASE`。`mosdns` 不能直接改全局 `PKG_VERSION`，因为它同时用于 `PKG_SOURCE_URL` 的 `v$(PKG_VERSION)` 和 `PKG_BUILD_DIR`。构建时保留 `PKG_VERSION=5.3.4` 与 `PKG_RELEASE=15`，只在 `Package/mosdns` 内覆盖最终 `VERSION:=5.3.4.1-r15`，因此源码下载、解压目录和 Go 构建路径都不受影响。
 
-`release` 模式里的 `×100` 是“两位本地修订号字段”，不是跳过 100 个版本：`15 → 1501`，上游 `r16` 会算成 `1601`，始终单调。`version` 模式多出来的一位同理，`1.7.15.1 > 1.7.15-r101` 且 `1.7.15.1 < 1.7.16`。
+旧规则曾把上游 release 乘 100 再加本地序号，得到不美观的 `5.3.4-r1501`。该版本已经发布，所以不能简单改回较小的版本号。实测 apk 版本比较为 `5.3.4-r1501 < 5.3.4.1-r15`，设备可以正常升级；以后上游升到 `5.3.5-r1` 或 `5.3.4-r16`，也都能继续升级。`packageRelease` 与 `packageVersion` 一起锁在 `metadata/source-lock.json`，由同一个不可变 commit 解析并校验。
 
 只存修订号、不写死完整版本，是为了让 `refresh-locks` 每 6 小时自动更新 `source-lock` 后，构建矩阵能直接算出新版本，不需要人工改 `metadata`。`validate_mainstream_support.py` 要求它是 1 起的正整数串，`localRevisionMode` 只能是 `version` 或 `release`；旧的 `localRelease` 与 `localVersion` 已废弃并在校验时报错。
 
@@ -87,6 +87,8 @@
 从 `luci-app-mosdns-1.7.15.1` 起，`scripts/patch_luci_mosdns_ui.py` 会在编译前给 `Remote DNS server` 增加 `doh.pub` 与 `alidns` 两个 DoH 预设，并把默认值改为 `https://doh.pub/dns-query`。init 脚本里的缺省 `remote_dns` 也同步改为 `https://doh.pub/dns-query`，保证新装后即使没进过 LuCI 也不会生成不可达的 `tls://8.8.8.8` 上游。该字段仍是 DynamicList，可以手输其他 DoH。
 
 从 `luci-app-mosdns-1.7.15.2` 起，补丁脚本在同一分区、紧挨 `Remote DNS server` 增加 `Remote DNS backup server`（UCI `remote_dns_backup`，同样是 DynamicList，没有默认值）。init 脚本在 `remote_dns_backup` 非空时生成独立的 `forward_remote_backup` 转发插件与 `forward_remote_backup_upstream` 序列，并把 `fallback.secondary` 指向该序列；列表为空时不生成任何新插件，`fallback.secondary` 仍是 `forward_remote_upstream`，fallback 相关生成结果与打补丁前一致。备份列表随其他选项保存在 `/etc/config/mosdns`（conffile），升级不会丢失。
+
+从 `1.7.15.3-r1` 起，补丁同时把该词条写入 `po/templates/mosdns.pot` 与 `po/zh_Hans/mosdns.po`，简体中文为「远程 DNS 备用服务器」。仅修改 `.po` 不会自动更新上游 feed 的 `luci-i18n-mosdns-zh-cn`，所以本 feed 的 `luci-app-mosdns` 构建单元还会收集并发布同一次构建生成的中文语言包。其 `PKG_PO_VERSION` 由锁定源码提交的时间与短 SHA 确定性生成，并追加 `-r3`，避免 SDK 缺少 `.git` 时生成低于上游的 `0.*` 版本，也避免浅克隆取不到更早的 po 提交。构建后 `scripts/verify_mosdns_i18n.py` 会实际解包 APK 并检查 `.lmo` 同时包含英文 msgid 与 UTF-8 中文译文；语言包文件名、SHA-256 与该验证结果绑定到主包构建证据，缓存恢复和 feed 装配都会复核。
 
 ## 门禁
 
@@ -106,13 +108,13 @@
 
 两条路径都是自动的，不需要人工改 `metadata/source-lock.json`：
 
-- **上游发新 Release**：`refresh-locks` 每 6 小时取最新的非 draft/prerelease tag，`git ls-remote` peel 到 commit 后写入 `ref`，`packageVersion` 取自该 commit 的 `PKG_VERSION`。`PKG_RELEASE` 保持上游值；本地修订由 `localRevision` 在构建时现算（5.3.4.1 → 上游升到 5.3.5 后自动变 5.3.5.1），所以上游进位后设备能正常升级。
-- **同一 tag 重建 Release**：commit 会变但版本号不变，apk 仍判「已满足」，需要设备端 `apk add --force-reinstall mosdns` 才换得掉。这种情况无法用版本号区分，属于 `release` 跟踪模式的固有代价。
+- **上游发新 Release**：`refresh-locks` 每 6 小时取最新的非 draft/prerelease tag，`git ls-remote` peel 到 commit 后写入 `ref`，`packageVersion` 与 release 模式所需的 `packageRelease` 都取自该 commit 的 Makefile。本地修订由 `localRevision` 在构建时现算（5.3.4.1-r15 → 上游升到 5.3.5-r16 后自动变 5.3.5.1-r16），所以上游进位后设备能正常升级。
+- **同一 tag 重建 Release**：若 commit 与 `PKG_RELEASE` 都不变，包版本也不变，apk 仍判「已满足」，需要设备端 `apk add --force-reinstall mosdns` 才换得掉。重建内容时必须递增本地 `localRevision` 或由上游递增 `PKG_RELEASE`，不能只依赖 commit 变化。
 
 若上游引入新的必需插件，`verify_mosdns_binary.py` 的 `REQUIRED_PLUGINS` 要一起更新，否则新能力不会被保护。
 
 ## 已知限制
 
-- **i18n 包不在本 feed**：`luci-i18n-mosdns-zh-cn` 仍由上游 feed 提供。翻译是纯文本映射，版本差异不会造成功能问题，但如果上游停止发布，中文界面会退回英文。
+- **其他语言的 i18n 包不在本 feed**：本 feed 只随 `luci-app-mosdns` 发布简中语言包 `luci-i18n-mosdns-zh-cn`；其他语言仍由上游 feed 提供。上游若停止维护这些语言，对应界面会退回英文。
 - **`geo2txt`、`v2ray-geoip`、`v2ray-geosite` 也不在本 feed**：它们是 `luci-app-mosdns` 的依赖，由 OpenWrt 默认 feed 满足。
 - **跨架构只做静态检查**：`aarch64_generic` 的构建没有在真实设备上跑过门禁的第 3 项。

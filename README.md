@@ -34,7 +34,7 @@
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | 网络性能测试与事务式调优 | 1.1.0 | 24.10 / 25.12 · 6 种架构 |
 | [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill 通用运行时 | 1.5.6-r11 | 24.10 / 25.12 · 6 种架构 |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill Runtime 软件包管理 | 1.0.0 | 24.10 / 25.12 · 7 种架构 |
-| [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS 分流与转发核心 | 5.3.4-r1 | 25.12 · 2 种架构 |
+| [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS 分流与转发核心 | 5.3.4-r1501 | 25.12 · 2 种架构 |
 | [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | mosdns 的 LuCI 界面 | 1.7.15.2 | 25.12 · 2 种架构 |
 
 *本表随发布自动更新；完整架构与资格矩阵见 [support-matrix.json](https://hello-yunshu.github.io/yun-openwrt-packages/support-matrix.json)。*

@@ -17,6 +17,8 @@ twice leaves the Makefile unchanged.
 
 from __future__ import annotations
 
+import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -48,14 +50,53 @@ def apply(makefile: Path) -> bool:
     return True
 
 
+def apply_package_version(makefile: Path, version: str) -> bool:
+    """Override the binary package VERSION without touching source identity.
+
+    ``PKG_VERSION`` remains the upstream tarball version and ``PKG_RELEASE``
+    remains the upstream packaging revision.  OpenWrt evaluates the package
+    block after ``Package/Default``, so a ``VERSION`` assignment inside
+    ``Package/mosdns`` changes only the emitted package metadata/filename.
+    """
+    if not re.fullmatch(r"[0-9][A-Za-z0-9.+_~:-]*-r[0-9]+", version):
+        raise SystemExit(f"非法完整包版本：{version}")
+    text = makefile.read_text(encoding="utf-8")
+    block = re.compile(
+        r"(?ms)^define Package/mosdns[ \t]*$.*?^endef[ \t]*$"
+    )
+    match = block.search(text)
+    if not match:
+        raise SystemExit(f"在 {makefile} 里找不到 define Package/mosdns")
+    body = match.group(0)
+    assignment = f"  VERSION:={version}"
+    version_line = re.compile(r"(?m)^[ \t]*VERSION\s*:?=.*$")
+    if version_line.search(body):
+        updated_body = version_line.sub(assignment, body, count=1)
+    else:
+        updated_body = body.replace(
+            "define Package/mosdns\n",
+            "define Package/mosdns\n" + assignment + "\n",
+            1,
+        )
+    if updated_body == body:
+        return False
+    makefile.write_text(text[:match.start()] + updated_body + text[match.end():], encoding="utf-8")
+    return True
+
+
 def main() -> int:
-    if len(sys.argv) != 2:
-        raise SystemExit("用法: patch_mosdns_static.py <mosdns/Makefile>")
-    makefile = Path(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("makefile", type=Path)
+    parser.add_argument("--package-version", help="also override Package/mosdns VERSION")
+    args = parser.parse_args()
+    makefile = args.makefile
     if not makefile.is_file():
         raise SystemExit(f"找不到 {makefile}")
     changed = apply(makefile)
     print(("已插入" if changed else "已存在，跳过") + f"：{OVERRIDE}")
+    if args.package_version:
+        version_changed = apply_package_version(makefile, args.package_version)
+        print(("已写入" if version_changed else "已存在，跳过") + f"：VERSION={args.package_version}")
     return 0
 
 

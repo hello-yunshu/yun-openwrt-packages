@@ -27,12 +27,17 @@ unaffected.
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
 
 BASIC_JS = Path("htdocs/luci-static/resources/view/mosdns/basic.js")
 INIT_SCRIPT = Path("root/etc/init.d/mosdns")
+POT_FILE = Path("po/templates/mosdns.pot")
+ZH_CN_PO = Path("po/zh_Hans/mosdns.po")
+BACKUP_LABEL = "Remote DNS backup server"
+BACKUP_LABEL_ZH = "远程 DNS 备用服务器"
 
 DOH_URL = "https://doh.pub/dns-query"
 ALIDNS_DOH_URL = "https://dns.alidns.com/dns-query"
@@ -226,7 +231,7 @@ def _backup_option(indent: str) -> str:
         "Cisco Public DNS (208.67.220.220)",
     )
     lines = [
-        f"{indent}o = s.taboption('basic', form.DynamicList, 'remote_dns_backup', _('Remote DNS backup server'));"
+        f"{indent}o = s.taboption('basic', form.DynamicList, 'remote_dns_backup', _('{BACKUP_LABEL}'));"
     ]
     lines += [f"{indent}o.value('{value}', _('{label}'));" for value, label in zip(values, labels)]
     lines += [
@@ -611,6 +616,57 @@ def _check_init(text: str) -> None:
         raise PatchError("init.d: post-check failed: " + "; ".join(problems))
 
 
+def _ensure_translation(path: Path, translated: bool) -> bool:
+    """Add the Yun-only label to a gettext template or Simplified Chinese catalog."""
+    if not path.is_file():
+        raise PatchError(f"missing translation catalog: {path}")
+    text = path.read_text(encoding="utf-8")
+    escaped = re.escape(BACKUP_LABEL)
+    entry_re = re.compile(
+        rf'(?m)^msgid "{escaped}"\nmsgstr "(?P<translation>(?:[^"\\]|\\.)*)"[ \t]*$'
+    )
+    match = entry_re.search(text)
+    if match:
+        expected = BACKUP_LABEL_ZH if translated else ""
+        if match.group("translation") != expected:
+            raise PatchError(
+                f"{path}: {BACKUP_LABEL!r} has unexpected translation "
+                f"{match.group('translation')!r}; refusing to overwrite it"
+            )
+        return False
+    if f'msgid "{BACKUP_LABEL}"' in text:
+        raise PatchError(f"{path}: {BACKUP_LABEL!r} exists but is not a simple msgid/msgstr entry")
+    entry = (
+        f'\n#: htdocs/luci-static/resources/view/mosdns/basic.js\n'
+        f'msgid "{BACKUP_LABEL}"\n'
+        f'msgstr "{BACKUP_LABEL_ZH if translated else ""}"\n'
+    )
+    separator = "" if text.endswith("\n") else "\n"
+    path.write_text(text + separator + entry, encoding="utf-8")
+    return True
+
+
+def set_po_version(package_dir: Path, version: str) -> bool:
+    """Set PKG_PO_VERSION before luci.mk evaluates translation packages."""
+    if not re.fullmatch(r"[0-9][A-Za-z0-9.+_~:-]*-r[0-9]+", version):
+        raise PatchError(f"invalid LuCI translation version: {version}")
+    makefile = package_dir / "Makefile"
+    if not makefile.is_file():
+        raise PatchError(f"missing {makefile}")
+    text = makefile.read_text(encoding="utf-8")
+    include = re.search(r"(?m)^include\s+\S*luci\.mk\s*$", text)
+    if not include:
+        raise PatchError(f"{makefile}: cannot find include ...luci.mk")
+    text = re.sub(r"(?m)^PKG_PO_VERSION\s*[:?+]?=.*\n?", "", text)
+    include = re.search(r"(?m)^include\s+\S*luci\.mk\s*$", text)
+    assert include is not None
+    updated = text[:include.start()] + f"PKG_PO_VERSION:={version}\n" + text[include.start():]
+    if updated == makefile.read_text(encoding="utf-8"):
+        return False
+    makefile.write_text(updated, encoding="utf-8")
+    return True
+
+
 def patch(package_dir: Path) -> None:
     basic = package_dir / BASIC_JS
     if not basic.is_file():
@@ -632,13 +688,22 @@ def patch(package_dir: Path) -> None:
     init.write_text(text, encoding="utf-8")
     print(f"{'patched' if text != original else 'already patched'}: {init}")
 
+    for relative, translated in ((POT_FILE, False), (ZH_CN_PO, True)):
+        catalog = package_dir / relative
+        changed = _ensure_translation(catalog, translated)
+        print(f"{'patched' if changed else 'already patched'}: {catalog}")
+
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print(f"usage: {sys.argv[0]} <luci-app-mosdns-package-dir>", file=sys.stderr)
-        return 2
+    parser = argparse.ArgumentParser()
+    parser.add_argument("package_dir", type=Path)
+    parser.add_argument("--po-version")
+    args = parser.parse_args()
     try:
-        patch(Path(sys.argv[1]))
+        patch(args.package_dir)
+        if args.po_version:
+            changed = set_po_version(args.package_dir, args.po_version)
+            print(f"{'set' if changed else 'already set'}: PKG_PO_VERSION={args.po_version}")
     except PatchError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

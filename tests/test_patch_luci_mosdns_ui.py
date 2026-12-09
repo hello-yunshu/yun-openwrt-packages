@@ -63,6 +63,15 @@ class PatchLuciMosdnsUiTests(unittest.TestCase):
         self.init = self.package / patcher.INIT_SCRIPT
         self.init.parent.mkdir(parents=True)
         self.init.write_text(INIT_SOURCE, encoding="utf-8")
+        for relative in (patcher.POT_FILE, patcher.ZH_CN_PO):
+            catalog = self.package / relative
+            catalog.parent.mkdir(parents=True, exist_ok=True)
+            catalog.write_text(
+                'msgid "Remote DNS server"\nmsgstr "远程 DNS 服务器"\n'
+                if relative == patcher.ZH_CN_PO
+                else 'msgid "Remote DNS server"\nmsgstr ""\n',
+                encoding="utf-8",
+            )
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -95,6 +104,45 @@ class PatchLuciMosdnsUiTests(unittest.TestCase):
         self.assertLess(backup, stream)
         backup_block = text[backup:stream]
         self.assertNotIn("o.default", backup_block)
+
+    def test_adds_backup_label_to_pot_and_simplified_chinese_catalogs(self):
+        patcher.patch(self.package)
+        pot = (self.package / patcher.POT_FILE).read_text(encoding="utf-8")
+        po = (self.package / patcher.ZH_CN_PO).read_text(encoding="utf-8")
+        self.assertIn('msgid "Remote DNS backup server"\nmsgstr ""', pot)
+        self.assertIn(
+            'msgid "Remote DNS backup server"\nmsgstr "远程 DNS 备用服务器"', po
+        )
+        patcher.patch(self.package)
+        self.assertEqual(pot.count('msgid "Remote DNS backup server"'), 1)
+        self.assertEqual(po.count('msgid "Remote DNS backup server"'), 1)
+
+    def test_refuses_to_overwrite_a_conflicting_translation(self):
+        catalog = self.package / patcher.ZH_CN_PO
+        catalog.write_text(
+            'msgid "Remote DNS backup server"\nmsgstr "已有译法"\n', encoding="utf-8"
+        )
+        with self.assertRaisesRegex(patcher.PatchError, "unexpected translation"):
+            patcher.patch(self.package)
+        self.assertIn("已有译法", catalog.read_text(encoding="utf-8"))
+
+    def test_po_version_is_set_before_luci_mk_and_idempotent(self):
+        makefile = self.package / "Makefile"
+        makefile.write_text(
+            "PKG_NAME:=luci-app-mosdns\n\ninclude $(TOPDIR)/feeds/luci/luci.mk\n",
+            encoding="utf-8",
+        )
+        version = "26.255.37786~dbdd91a-r3"
+        self.assertTrue(patcher.set_po_version(self.package, version))
+        lines = makefile.read_text(encoding="utf-8").splitlines()
+        self.assertIn(f"PKG_PO_VERSION:={version}", lines)
+        self.assertLess(
+            lines.index(f"PKG_PO_VERSION:={version}"),
+            next(i for i, line in enumerate(lines) if line.startswith("include") and line.endswith("luci.mk")),
+        )
+        before = makefile.read_text(encoding="utf-8")
+        self.assertFalse(patcher.set_po_version(self.package, version))
+        self.assertEqual(makefile.read_text(encoding="utf-8"), before)
 
     def test_init_renders_backup_upstream_and_conditional_secondary(self):
         patcher.patch(self.package)

@@ -14,6 +14,7 @@ SUPPORT = ROOT / "metadata/mainstream-support.json"
 SOURCE_LOCK = ROOT / "metadata/source-lock.json"
 sys.path.insert(0, str(ROOT / "scripts"))
 from validate_mainstream_support import covers_release
+from package_versions import effective_package_version
 
 
 def declared_identity(package: dict) -> tuple[str, object]:
@@ -131,10 +132,19 @@ def generate(scope: str = "all-required") -> list[dict]:
                 local_revision = package.get("localRevision", "")
                 local_mode = package.get("localRevisionMode", "version") if local_revision else ""
                 local_version = (
-                    f"{source_version}.{local_revision}"
-                    if local_revision and local_mode == "version"
+                    effective_package_version(source_version, package)
+                    if local_revision
                     else ""
                 )
+                package_release = source_lock.get("packageRelease", "") if local_mode == "release" else ""
+                if local_mode == "release" and (
+                    not isinstance(package_release, str)
+                    or not re.fullmatch(r"[0-9]+", package_release)
+                ):
+                    raise ValueError(
+                        f"{package_name}: release-mode local revision requires a numeric "
+                        "packageRelease in source-lock.json"
+                    )
                 rows.append({
                     "package": package_name,
                     "buildMode": (
@@ -149,6 +159,7 @@ def generate(scope: str = "all-required") -> list[dict]:
                     "localRevision": local_revision,
                     "localRevisionMode": local_mode,
                     "localVersion": local_version,
+                    "packageRelease": package_release,
                     "expectedPackageVersion": local_version or source_version,
                     "rillSourceCommit": (
                         package_locks["rill-runtime-manager"].get("ref", "")
