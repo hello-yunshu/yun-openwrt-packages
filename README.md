@@ -23,7 +23,7 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 9 个软件包 · 源锁 `405edb48` · [构建 48287748183](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/48287748183)
+> **已发布** · 9 个软件包 · 源锁 `405edb48` · [构建 48292336430](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/48292336430)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
