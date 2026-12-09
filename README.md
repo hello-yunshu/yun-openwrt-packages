@@ -23,12 +23,12 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 9 个软件包 · 源锁 `5a379046` · [构建 48132067743](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/48132067743)
+> **已发布** · 9 个软件包 · 源锁 `405edb48` · [构建 48287748183](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/48287748183)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
 | [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx 站点、证书与日志管理 | 1.8.11 | 24.10 / 25.12 · 7 种架构 |
-| [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP 测速优选与节点更新 | 2.7.1 | 24.10 / 25.12 · 7 种架构 |
+| [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP 测速优选与节点更新 | 2.7.2 | 24.10 / 25.12 · 7 种架构 |
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | 下游 UPnP 映射中继到上游 | 1.3.17 | 24.10 / 25.12 · 7 种架构 |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | 第三方 Clash / Mihomo LuCI 插件 | 0.48.002 | 24.10 / 25.12 · 7 种架构 |
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | 网络性能测试与事务式调优 | 1.1.0 | 24.10 / 25.12 · 6 种架构 |
