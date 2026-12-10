@@ -23,7 +23,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 9 packages · source lock `5e8b0307` · [build 48324508138](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/48324508138)
+> **Published** · 9 packages · source lock `0f8a5693` · [build 48462343671](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/48462343671)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
@@ -34,8 +34,8 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.0 | 24.10 / 25.12 · 6 archs |
 | [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.5.6-r11 | 24.10 / 25.12 · 6 archs |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Manages Rill Runtime packages | 1.0.0 | 24.10 / 25.12 · 7 archs |
-| [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS routing and forwarding core | 5.3.4-r1501 | 25.12 · 2 archs |
-| [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | LuCI interface for mosdns | 1.7.15.2 | 25.12 · 2 archs |
+| [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS routing and forwarding core | 5.3.4.1-r15 | 25.12 · 2 archs |
+| [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | LuCI interface for mosdns | 1.7.15.3 | 25.12 · 2 archs |
 
 *Updated automatically on every published feed; see [support-matrix.json](https://hello-yunshu.github.io/yun-openwrt-packages/support-matrix.json) for the full architecture and qualification matrix.*
 <!-- AUTO:END -->
