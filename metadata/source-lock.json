@@ -39,7 +39,7 @@
     "rill-runtime-manager": {
       "repository": "https://github.com/hello-yunshu/rill-openwrt-packages.git",
       "path": "package/rill-runtime-manager",
-      "ref": "326b89684d52f6996d903a2449a99d6caaeacbde",
+      "ref": "4b1d961507edaef6ae6f978637ed610086125f5f",
       "state": "locked",
       "packageVersion": "1.0.0"
     },
@@ -61,13 +61,13 @@
   },
   "rillRuntime": {
     "repository": "https://github.com/hello-yunshu/rill-openwrt-packages",
-    "packageCommit": "326b89684d52f6996d903a2449a99d6caaeacbde",
-    "releaseTag": "v1.5.6-r11",
-    "releaseId": 460391286,
-    "qualificationSha256": "8d405a44d71906feeb196dabbad24a798df85adb30756627305666f49e866069",
-    "sha256SumsSha256": "eaa04e473983943cf4ef2d33f89f51c98d44c1cbd4bda8c04345b5719fb57bb7",
+    "packageCommit": "4b1d961507edaef6ae6f978637ed610086125f5f",
+    "releaseTag": "v1.5.6-r12",
+    "releaseId": 482339233,
+    "qualificationSha256": "f267d675b91a9b6a51bc929887909c55108dc1b692e3666dd71d8eb88860d327",
+    "sha256SumsSha256": "67d0bb1743ca4ac930d69697326143fc7d4d7458bb0cdb0cb6a46e237d56078f",
     "state": "locked",
-    "reason": "Stable v1.5.6-r11 release verified automatically from its immutable qualification manifest.",
+    "reason": "Stable v1.5.6-r12 release verified automatically from its immutable qualification manifest.",
     "packageVersion": "1.5.6",
     "channel": "stable"
   }
