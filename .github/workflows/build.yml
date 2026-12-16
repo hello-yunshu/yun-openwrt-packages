@@ -711,8 +711,12 @@ jobs:
               grep -vE '^(Maintainer|LicenseFiles|Source|SourceName|Require|SourceDateEpoch)' Packages.manifest > Packages
               gzip -9nc Packages > Packages.gz
               gzip -dc Packages.gz | cmp - Packages
-              /builder/staging_dir/host/bin/usign -S -m Packages.gz -s "$key" -x Packages.sig
-              /builder/staging_dir/host/bin/usign -V -m Packages.gz -p "$GITHUB_WORKSPACE/keys/yun-openwrt-feed-usign.pub" -x Packages.sig -q
+              # opkg verifies Packages.sig against the decompressed index, and
+              # the published OpenWrt feeds sign the plain Packages file. A
+              # gz-signed index is rejected by real devices with
+              # "Signature check failed" (verified on 24.10.8 in the lab guest).
+              /builder/staging_dir/host/bin/usign -S -m Packages -s "$key" -x Packages.sig
+              /builder/staging_dir/host/bin/usign -V -m Packages -p "$GITHUB_WORKSPACE/keys/yun-openwrt-feed-usign.pub" -x Packages.sig -q
               /builder/staging_dir/host/bin/usign -F -p "$GITHUB_WORKSPACE/keys/yun-openwrt-feed-usign.pub" | grep -Fx 'e58db45ab792599d'
             )
           elif [ "$PACKAGE_FORMAT" = apk ]; then
