@@ -739,11 +739,16 @@ jobs:
             mkdir -p "$verify_root/lib/apk/db" "$verify_root/etc/apk"
             : >"$verify_root/lib/apk/db/installed.adb"
             : >"$verify_root/etc/apk/world"
-            /builder/staging_dir/host/bin/apk \
+            verification=$(/builder/staging_dir/host/bin/apk \
               --root "$verify_root" \
               --keys-dir "$RUNNER_TEMP/apk-keys" \
               --repositories-file /dev/null \
-              --repository "file://$leaf/packages.adb" update
+              --repository "file://$leaf/packages.adb" update 2>&1)
+            printf '%s\n' "$verification"
+            # apk returns success for an untrusted index after loading zero
+            # packages. Require the complete local inventory, not just exit 0.
+            expected_packages=$(printf '%s\n' "$leaf"/*.apk | wc -l)
+            printf '%s\n' "$verification" | grep -F "OK: $expected_packages distinct packages available"
           else
             echo "unsupported package format: $PACKAGE_FORMAT" >&2
             exit 1
