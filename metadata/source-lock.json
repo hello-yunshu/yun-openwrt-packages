@@ -11,7 +11,7 @@
     "luci-app-cloudflare-ip": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/luci-app-cloudflare-ip",
-      "ref": "0d445b5b5927c7a5504c0678512805c4ef3d8b9b",
+      "ref": "c3b99e75bc2fffce2b95c4fafcfd518a5b03ab91",
       "state": "locked",
       "packageVersion": "3.1.0"
     },
@@ -61,7 +61,7 @@
     "cloudflare-ip-mark-exec": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/cloudflare-ip-mark",
-      "ref": "0d445b5b5927c7a5504c0678512805c4ef3d8b9b",
+      "ref": "c3b99e75bc2fffce2b95c4fafcfd518a5b03ab91",
       "state": "locked",
       "packageVersion": "3.1.0"
     }
