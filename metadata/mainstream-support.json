@@ -261,6 +261,16 @@
       ],
       "localRevision": "3",
       "qualificationState": "pending-current-source-build"
+    },
+    "cloudflare-ip-mark-exec": {
+      "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
+      "path": "package/cloudflare-ip-mark",
+      "packageArch": "architecture-specific",
+      "architectures": [
+        "x86_64",
+        "aarch64_cortex-a53"
+      ],
+      "qualificationState": "pending-current-source-build"
     }
   },
   "qualificationMatrix": [
@@ -2040,6 +2050,74 @@
       "target": "armsr",
       "subtarget": "armv8",
       "packageArch": "aarch64_generic",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "cloudflare-ip-mark-exec",
+      "openwrtVersion": "24.10.8",
+      "packageFormat": "ipk",
+      "target": "x86",
+      "subtarget": "64",
+      "packageArch": "x86_64",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "cloudflare-ip-mark-exec",
+      "openwrtVersion": "24.10.8",
+      "packageFormat": "ipk",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "cloudflare-ip-mark-exec",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "x86",
+      "subtarget": "64",
+      "packageArch": "x86_64",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "cloudflare-ip-mark-exec",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
       "status": "pending",
       "checks": {
         "build": "pending",

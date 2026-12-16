@@ -106,8 +106,8 @@ class QualificationLevelTests(unittest.TestCase):
                 self.mark_row(row, "build-install-qualified")
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
         self.assertEqual(pending, [])
-        self.assertEqual(counts["build-install-qualified"], 97)
-        self.assertEqual(counts["unsupported"], 14)
+        self.assertEqual(counts["build-install-qualified"], 101)
+        self.assertEqual(counts["unsupported"], 24)
         self.assertTrue(all(
             row["runtimeCheck"] == "not-evaluated-device"
             for row in levels if row["level"] == "build-install-qualified"
@@ -118,9 +118,9 @@ class QualificationLevelTests(unittest.TestCase):
         row = self.supported_row(self.data)
         self.mark_row(row, "build-install-qualified")
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
-        self.assertEqual(len(pending), 96)
+        self.assertEqual(len(pending), 100)
         self.assertEqual(counts["build-install-qualified"], 1)
-        self.assertEqual(counts["pending"], 96)
+        self.assertEqual(counts["pending"], 100)
 
     def test_run_evidence_derives_build_verified_without_claiming_more(self):
         selected = set(self.data["packages"])
@@ -133,7 +133,7 @@ class QualificationLevelTests(unittest.TestCase):
         self.assertEqual(pending, [])
         self.assertEqual(counts["pending"], 0)
         self.assertEqual(counts["build-verified"], len(cells))
-        self.assertEqual(counts["unsupported"], 14)
+        self.assertEqual(counts["unsupported"], 24)
         self.assertEqual(counts["build-install-qualified"], 0)
         self.assertEqual(counts["device-runtime-qualified"], 1)
 
@@ -151,8 +151,8 @@ class QualificationLevelTests(unittest.TestCase):
         new_cells = [row for row in levels if row["package"] == "luci-app-brand-new"]
         self.assertEqual({row["level"] for row in new_cells}, {"pending", "unsupported"})
         self.assertEqual(len([row for row in new_cells if row["level"] == "unsupported"]), 12)
-        self.assertEqual(counts["pending"], 99)
-        self.assertEqual(counts["unsupported"], 26)
+        self.assertEqual(counts["pending"], 103)
+        self.assertEqual(counts["unsupported"], 36)
         self.assertEqual(len([row for row in pending if row["package"] == "luci-app-brand-new"]), 2)
 
         verified = {
@@ -161,7 +161,7 @@ class QualificationLevelTests(unittest.TestCase):
         }
         _, still_pending, counts = assembler.qualification_summary(self.data, selected, verified)
         self.assertEqual(still_pending, [])
-        self.assertEqual(counts["build-verified"], 99)
+        self.assertEqual(counts["build-verified"], 103)
         self.assertEqual(counts["pending"], 0)
 
     def test_local_revision_accepts_positive_integers(self):
