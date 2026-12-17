@@ -5,7 +5,8 @@
 #
 # 格式：<包名> <来源类型> <仓库 URL> <commit SHA> <packageVersion>
 
-luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 4a66c7a3b669fc478f2c1bd0eb4303ba643b9469 2.7.2
+luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 06488134b41c8119611041dbfef7e35760a01a10 3.1.0
+cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 06488134b41c8119611041dbfef7e35760a01a10 3.1.0
 luci-app-mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 1.7.15
 luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git b0b50ec315b92f5d1dc66207ea42665e3b27fa27 1.8.11
 luci-app-openclash git https://github.com/vernesong/OpenClash.git e553e82e01c697aefbe1555261a503f425e00ccd 0.48.002

@@ -57,6 +57,13 @@
       "ref": "dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b",
       "packageVersion": "1.7.15",
       "state": "locked"
+    },
+    "cloudflare-ip-mark-exec": {
+      "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
+      "path": "package/cloudflare-ip-mark",
+      "ref": "05406033071409c824d6e54ffba576b4df317383",
+      "state": "locked",
+      "packageVersion": "3.1.0"
     }
   },
   "rillRuntime": {
