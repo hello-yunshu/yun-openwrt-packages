@@ -23,19 +23,20 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 9 packages · source lock `bad5824c` · [build 49145867971](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/49145867971)
+> **Published** · 10 packages · source lock `450b70f0` · [build 50090766072](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50090766072)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
-| [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx sites, certificates, and logs | 1.8.11 | 24.10 / 25.12 · 7 archs |
-| [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP speed tests and endpoint updates | 3.0.0 | 24.10 / 25.12 · 7 archs |
+| [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx sites, certificates, and logs | 1.8.13 | 24.10 / 25.12 · 7 archs |
+| [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP speed tests and endpoint updates | 3.1.0 | 24.10 / 25.12 · 7 archs |
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | Relays downstream UPnP mappings upstream | 1.3.17 | 24.10 / 25.12 · 7 archs |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | Third-party Clash / Mihomo LuCI app | 0.48.002 | 24.10 / 25.12 · 7 archs |
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.0 | 24.10 / 25.12 · 6 archs |
-| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.5.6-r11 | 24.10 / 25.12 · 6 archs |
+| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.9.0-r1 | 24.10 / 25.12 · 6 archs |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Manages Rill Runtime packages | 1.0.0 | 24.10 / 25.12 · 7 archs |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS routing and forwarding core | 5.3.4.1-r15 | 25.12 · 2 archs |
 | [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | LuCI interface for mosdns | 1.7.15.3 | 25.12 · 2 archs |
+| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | — | 3.1.0 | 24.10 / 25.12 · 2 archs |
 
 *Updated automatically on every published feed; see [support-matrix.json](https://hello-yunshu.github.io/yun-openwrt-packages/support-matrix.json) for the full architecture and qualification matrix.*
 <!-- AUTO:END -->
