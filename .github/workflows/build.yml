@@ -27,7 +27,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: yun-feed-candidate-v2-${{ github.ref }}
+  # v3 abandons the v2 queue that GitHub left deadlocked: three v2 runs stayed
+  # pending/queued with no job assigned for over an hour, and the API token in
+  # use cannot cancel them (403 Resource not accessible by integration). A
+  # distinct group lets a fresh run start without touching those entries.
+  group: yun-feed-candidate-v3-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
