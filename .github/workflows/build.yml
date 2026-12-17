@@ -398,6 +398,11 @@ jobs:
             echo 'CONFIG_LUCI_LANG_zh_Hans=y' >> .config
             echo 'CONFIG_PACKAGE_luci-i18n-mosdns-zh-cn=y' >> .config
           fi
+          if [ "$PKG_NAME" = "cloudflare-ip-mark-exec" ]; then
+            # 适配层 C 代码 include <curl/curl.h>，头文件由 feeds 的 libcurl
+            # 包 InstallDev 落到 staging_dir；单独 compile 不带这个包。
+            echo 'CONFIG_PACKAGE_libcurl=y' >> .config
+          fi
           make defconfig </dev/null
           make package/feeds/luci/luci-base/host/compile V=s -j"$(nproc)" </dev/null
           # Go 包的 PKG_BUILD_DEPENDS:=golang/host 只在全局 `make package/compile`
@@ -421,6 +426,14 @@ jobs:
               [ -n "$go_pkg" ] || { echo "找不到 golang 包：feeds install golang 之后仍无 package/feeds/*/golang" >&2; exit 1; }
               echo "构建 Go 工具链：$go_pkg"
               make "${go_pkg}/host/compile" V=s -j"$(nproc)" </dev/null
+              if [ "$PKG_NAME" = "cloudflare-ip-mark-exec" ]; then
+                # CFI 自身 CI 也是先 feeds install curl，再编 mark 包。
+                ./scripts/feeds install curl
+                curl_pkg=$(find package/feeds -maxdepth 3 -type d -name curl | head -n 1)
+                [ -n "$curl_pkg" ] || { echo "找不到 curl 包：feeds install curl 之后仍无 package/feeds/*/curl" >&2; exit 1; }
+                echo "构建 libcurl 头文件：$curl_pkg"
+                make "${curl_pkg}/compile" V=s -j"$(nproc)" </dev/null
+              fi
               if [ "$PKG_NAME" = mosdns ]; then
                 # 默认 -linkmode external 不带 -static，产物动态链接 musl：在容器
                 # 或任何非目标 rootfs 里 execve 直接 ENOENT，门禁的实跑项就废了。
