@@ -27,7 +27,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: yun-feed-candidate-${{ github.ref }}
+  group: yun-feed-candidate-v2-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
