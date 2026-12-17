@@ -161,3 +161,23 @@ $APK mkndx --allow-untrusted --keys-dir keys \
 
 重新评估的触发条件：上游把 `Config_ssl.in` 的 `NGINX_HTTP_QUIC` 默认改成 `y`
 （届时官方包直接带 HTTP/3，无需本仓库做任何事）。
+
+## 可选组件 `cloudflare-ip-mark-exec`
+
+`cloudflare-ip-mark-exec` 与 `luci-app-cloudflare-ip` 来自同一个上游仓库，但在
+`metadata/mainstream-support.json` 中单独声明（`package/cloudflare-ip-mark`，
+仅 `x86_64` 与 `aarch64_cortex-a53`），因此两个包各自进入构建矩阵、各自有
+qualification 行。两者必须锁定到**同一个上游 ref**：该 ref 必须同时包含插件与
+组件源码，否则其中一个包会在 SDK 编译阶段找不到 `Makefile`。
+
+发布顺序（缺一不可）：
+
+1. 上游 `luci-app-cloudflare-ip` 打出正式 tag，并确认 `package/cloudflare-ip-mark/VERSION`
+   与 `VERSION` 一致；
+2. 本仓 `scripts/update_source_lock.py --write` 把 `luci-app-cloudflare-ip` 与
+   `cloudflare-ip-mark-exec` 一起指向该 tag 的提交；
+3. 先跑构建（不发布），确认两个包的 IPK/APK 与 `build-evidence.json` 存在；
+4. 提升 qualification 行到 `build-install-qualified` 并通过 `validate_mainstream_support.py`；
+5. 最后才允许发布 job 签名并同步 `Packages` / `packages.adb`。
+
+未完成第 1 步时不要在 `main` 上提前加入该条目：锁定的 ref 没有组件源码会让定时构建失败。
