@@ -11,7 +11,7 @@
     "luci-app-cloudflare-ip": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/luci-app-cloudflare-ip",
-      "ref": "05406033071409c824d6e54ffba576b4df317383",
+      "ref": "06488134b41c8119611041dbfef7e35760a01a10",
       "state": "locked",
       "packageVersion": "3.1.0"
     },
@@ -39,7 +39,7 @@
     "rill-runtime-manager": {
       "repository": "https://github.com/hello-yunshu/rill-openwrt-packages.git",
       "path": "package/rill-runtime-manager",
-      "ref": "6e43182b26aa727fbbb4cec66a66b0e1846c2463",
+      "ref": "4b1d961507edaef6ae6f978637ed610086125f5f",
       "state": "locked",
       "packageVersion": "1.0.0"
     },
@@ -57,18 +57,25 @@
       "ref": "dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b",
       "packageVersion": "1.7.15",
       "state": "locked"
+    },
+    "cloudflare-ip-mark-exec": {
+      "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
+      "path": "package/cloudflare-ip-mark",
+      "ref": "06488134b41c8119611041dbfef7e35760a01a10",
+      "state": "locked",
+      "packageVersion": "3.1.0"
     }
   },
   "rillRuntime": {
     "repository": "https://github.com/hello-yunshu/rill-openwrt-packages",
-    "packageCommit": "6e43182b26aa727fbbb4cec66a66b0e1846c2463",
-    "releaseTag": "v1.9.0-r1",
-    "releaseId": 485426199,
-    "qualificationSha256": "74cc4a7c903bd9215981c5eb08b2d6894fac32b3bd3b4a0e1353d3d67efec140",
-    "sha256SumsSha256": "11f6c8a3511ab69e1cb5f655d6a46457b051a09a25a7cf3f467d31aaa45cd2a1",
+    "packageCommit": "4b1d961507edaef6ae6f978637ed610086125f5f",
+    "releaseTag": "v1.5.6-r12",
+    "releaseId": 482339233,
+    "qualificationSha256": "f267d675b91a9b6a51bc929887909c55108dc1b692e3666dd71d8eb88860d327",
+    "sha256SumsSha256": "67d0bb1743ca4ac930d69697326143fc7d4d7458bb0cdb0cb6a46e237d56078f",
     "state": "locked",
-    "reason": "Stable v1.9.0-r1 release verified automatically from its immutable qualification manifest.",
-    "packageVersion": "1.9.0",
+    "reason": "Stable v1.5.6-r12 release verified automatically from its immutable qualification manifest.",
+    "packageVersion": "1.5.6",
     "channel": "stable"
   }
 }
