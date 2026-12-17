@@ -5,12 +5,12 @@
 #
 # 格式：<包名> <来源类型> <仓库 URL> <commit SHA> <packageVersion>
 
-luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 06488134b41c8119611041dbfef7e35760a01a10 3.1.0
-cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 06488134b41c8119611041dbfef7e35760a01a10 3.1.0
+luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 05406033071409c824d6e54ffba576b4df317383 3.1.0
+cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 05406033071409c824d6e54ffba576b4df317383 3.1.0
 luci-app-mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 1.7.15
-luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git b0b50ec315b92f5d1dc66207ea42665e3b27fa27 1.8.11
+luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git fe746e17117db56f5a55bcd2359665aa416488a1 1.8.13
 luci-app-openclash git https://github.com/vernesong/OpenClash.git e553e82e01c697aefbe1555261a503f425e00ccd 0.48.002
 luci-app-performance-manager-all git https://github.com/hello-yunshu/luci-app-performance-manager.git 40ccbccecdd148d8dc6b14a54e4469e825d1f6b9 1.1.0
 luci-app-upnp-nat-relay git https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git 90a646010aba24ea25c23c1d13bcfb7b903025a6 1.3.17
 mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 5.3.4
-rill-runtime-manager git https://github.com/hello-yunshu/rill-openwrt-packages.git 326b89684d52f6996d903a2449a99d6caaeacbde 1.0.0
+rill-runtime-manager git https://github.com/hello-yunshu/rill-openwrt-packages.git 6e43182b26aa727fbbb4cec66a66b0e1846c2463 1.0.0
