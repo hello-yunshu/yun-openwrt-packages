@@ -209,6 +209,16 @@ jobs:
             echo "::error::$PKG_NAME source version $source_version does not match locked version $SOURCE_PACKAGE_VERSION"
             exit 1
           fi
+          if grep -qF 'include $(TOPDIR)/package-version.mk' "package/$PKG_NAME/Makefile"; then
+            # These recipes read the shared version helper from the SDK root
+            # ($(TOPDIR)) instead of their own directory. The helper resolves
+            # VERSION next to itself, so stage the pair at the root; without it
+            # the package fails with "package-version.mk: No such file".
+            test -f "package/$PKG_NAME/package-version.mk"
+            test -f "package/$PKG_NAME/VERSION"
+            cp "package/$PKG_NAME/package-version.mk" package-version.mk
+            cp "package/$PKG_NAME/VERSION" VERSION
+          fi
           if [[ "$PKG_NAME" == "luci-app-performance-manager-all" ]]; then
             # The single user package Makefile consumes source files from the
             # old repository layout. Stage those data directories only; do
