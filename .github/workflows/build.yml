@@ -429,8 +429,12 @@ jobs:
               if [ "$PKG_NAME" = "cloudflare-ip-mark-exec" ]; then
                 # CFI 自身 CI 也是先 feeds install curl，再编 mark 包。
                 ./scripts/feeds install curl
-                curl_pkg=$(find package/feeds -maxdepth 3 -type d -name curl | head -n 1)
-                [ -n "$curl_pkg" ] || { echo "找不到 curl 包：feeds install curl 之后仍无 package/feeds/*/curl" >&2; exit 1; }
+                curl_pkg=$(find package/feeds -maxdepth 5 -name curl \( -type d -o -type l \) 2>/dev/null | head -n 1)
+                [ -n "$curl_pkg" ] || {
+                  echo "找不到 curl 包：feeds install curl 之后仍无 package/feeds/*/curl" >&2
+                  ls package/feeds/packages 2>/dev/null | head -n 20 >&2
+                  exit 1
+                }
                 echo "构建 libcurl 头文件：$curl_pkg"
                 make "${curl_pkg}/compile" V=s -j"$(nproc)" </dev/null
               fi
