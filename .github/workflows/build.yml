@@ -33,7 +33,7 @@ concurrency:
 jobs:
   refresh-locks:
     name: Track latest upstream releases
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     outputs:
@@ -66,7 +66,7 @@ jobs:
           echo "commit_sha=$sha" >> "$GITHUB_OUTPUT"
 
   prepare:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: refresh-locks
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
@@ -107,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/openwrt/sdk:${{ matrix.sdkTag }}
       options: --user root
@@ -547,7 +547,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.runtime_matrix) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -628,7 +628,7 @@ jobs:
     if: >-
       always() && needs.prepare.result == 'success' && needs.build-package.result == 'success' &&
       (needs.import-rill-runtime.result == 'success' || needs.import-rill-runtime.result == 'skipped')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -664,7 +664,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.index_matrix) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/openwrt/sdk:${{ matrix.sdkTag }}
       options: --user root
@@ -770,7 +770,7 @@ jobs:
     if: >-
       always() && needs.prepare.result == 'success' && needs.stage-candidate.result == 'success' &&
       needs.build-indexes.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       publishable: ${{ steps.gate.outputs.publishable }}
     steps:
@@ -861,7 +861,7 @@ jobs:
     name: Deploy reviewed complete feed to Pages
     needs: [prepare, pages-artifact]
     if: ${{ needs.prepare.outputs.publish == 'true' && needs.pages-artifact.outputs.publishable == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       pages: write
       id-token: write
@@ -876,7 +876,7 @@ jobs:
     name: Refresh README package table
     needs: [prepare, deploy-pages]
     if: ${{ needs.prepare.outputs.publish == 'true' && needs.deploy-pages.result == 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
@@ -919,7 +919,7 @@ jobs:
     name: Trigger YunWrt image build
     needs: [prepare, deploy-pages]
     if: ${{ needs.prepare.outputs.publish == 'true' && needs.deploy-pages.result == 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
