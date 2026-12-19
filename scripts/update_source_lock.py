@@ -741,6 +741,54 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
     return changes
 
 
+RILL_CONSUMERS = {
+    "luci-app-performance-manager-all": "files/usr/share/performance-manager/rill-runtime-compat.json",
+    "luci-app-cloudflare-ip": "root/usr/share/cf-ip/rill-runtime-compat.json",
+}
+
+
+def check_runtime_compatibility(name: str, version: str, manifest: dict) -> None:
+    def semver(value):
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", value):
+            raise ValueError(f"{name}: invalid Rill version {value!r}")
+        return tuple(map(int, value.split(".")))
+
+    if manifest.get("schemaVersion") != 1:
+        raise ValueError(f"{name}: unsupported Rill compatibility schema")
+    candidate = semver(version)
+    valid = candidate >= semver(manifest.get("minVersion"))
+    if "maxVersionExclusive" in manifest:
+        valid &= candidate < semver(manifest["maxVersionExclusive"])
+    if "supportedVersions" in manifest:
+        accepted = manifest["supportedVersions"]
+        if not isinstance(accepted, list) or not accepted:
+            raise ValueError(f"{name}: invalid Rill supportedVersions")
+        valid &= candidate in {semver(item) for item in accepted}
+    if not valid:
+        raise ValueError(f"{name} does not support rill-runtime {version}")
+
+
+def check_runtime_consumers(lock: dict, runner=run_command) -> None:
+    """Read consumer manifests at the proposed immutable refs before writing."""
+    runtime = lock.get("rillRuntime")
+    if not runtime:
+        return
+    for name, suffix in RILL_CONSUMERS.items():
+        entry = lock["packages"].get(name)
+        if not entry:
+            continue
+        commit = entry["ref"]
+        if not SHA1.fullmatch(commit):
+            raise ValueError(f"{name}: expected immutable source ref")
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            runner(["git", "init", "-q"], cwd=repo)
+            runner(["git", "remote", "add", "origin", entry["repository"]], cwd=repo)
+            runner(["git", "fetch", "-q", "--depth", "1", "origin", commit], cwd=repo)
+            raw = _read_git_file(runner, commit, posixpath.join(entry["path"], suffix), repo)
+            check_runtime_compatibility(name, runtime["packageVersion"], json.loads(raw))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lock", type=Path, default=DEFAULT_LOCK, help="source lock path")
@@ -762,6 +810,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--package-path, --sdk-root, --sdk-package and --package-name require --source-tree")
     lock = json.loads(args.lock.read_text(encoding="utf-8"))
     changes = update(lock)
+    if any(change.split(":", 1)[0] in {*RILL_CONSUMERS, "rill-runtime"} for change in changes):
+        check_runtime_consumers(lock)
     if args.write:
         args.lock.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"changed": bool(changes), "changes": changes}))
