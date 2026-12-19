@@ -11,7 +11,7 @@
     "luci-app-cloudflare-ip": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/luci-app-cloudflare-ip",
-      "ref": "bfc95001b612181c88df5ae3dadfabe8f0dad657",
+      "ref": "b36c0d841c71c40e0a95831346fd078b51271fa2",
       "state": "locked",
       "packageVersion": "3.2.0"
     },
@@ -32,14 +32,14 @@
     "luci-app-performance-manager-all": {
       "repository": "https://github.com/hello-yunshu/luci-app-performance-manager.git",
       "path": "package/luci-app-performance-manager-all",
-      "ref": "40ccbccecdd148d8dc6b14a54e4469e825d1f6b9",
+      "ref": "43a1fa66d9eb52c7258673b2a98bdcb60e6b7b89",
       "state": "locked",
-      "packageVersion": "1.1.0"
+      "packageVersion": "1.1.3"
     },
     "rill-runtime-manager": {
       "repository": "https://github.com/hello-yunshu/rill-openwrt-packages.git",
       "path": "package/rill-runtime-manager",
-      "ref": "6e43182b26aa727fbbb4cec66a66b0e1846c2463",
+      "ref": "c21f86a534e3fefe47ac85adffaeb23e72681dd8",
       "state": "locked",
       "packageVersion": "1.0.0"
     },
@@ -61,21 +61,21 @@
     "cloudflare-ip-mark-exec": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/cloudflare-ip-mark",
-      "ref": "bfc95001b612181c88df5ae3dadfabe8f0dad657",
+      "ref": "b36c0d841c71c40e0a95831346fd078b51271fa2",
       "state": "locked",
       "packageVersion": "3.2.0"
     }
   },
   "rillRuntime": {
     "repository": "https://github.com/hello-yunshu/rill-openwrt-packages",
-    "packageCommit": "6e43182b26aa727fbbb4cec66a66b0e1846c2463",
-    "releaseTag": "v1.9.0-r1",
-    "releaseId": 485426199,
-    "qualificationSha256": "74cc4a7c903bd9215981c5eb08b2d6894fac32b3bd3b4a0e1353d3d67efec140",
-    "sha256SumsSha256": "11f6c8a3511ab69e1cb5f655d6a46457b051a09a25a7cf3f467d31aaa45cd2a1",
+    "packageCommit": "c21f86a534e3fefe47ac85adffaeb23e72681dd8",
+    "releaseTag": "v1.10.0-r1",
+    "releaseId": 489041587,
+    "qualificationSha256": "e5718c5561a4339cf4c5af302596069f134c584487fb57d5ea2c13499d68fe7b",
+    "sha256SumsSha256": "231c26fd7cad98460de8fb93c5e63cfcb9cb5a04b7dd0f41f61ec9f670b7eec0",
     "state": "locked",
-    "reason": "Stable v1.9.0-r1 release verified automatically from its immutable qualification manifest.",
-    "packageVersion": "1.9.0",
+    "reason": "Stable v1.10.0-r1 release verified automatically from its immutable qualification manifest.",
+    "packageVersion": "1.10.0",
     "channel": "stable"
   }
 }
