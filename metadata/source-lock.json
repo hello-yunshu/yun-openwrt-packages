@@ -11,9 +11,9 @@
     "luci-app-cloudflare-ip": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/luci-app-cloudflare-ip",
-      "ref": "05406033071409c824d6e54ffba576b4df317383",
+      "ref": "bfc95001b612181c88df5ae3dadfabe8f0dad657",
       "state": "locked",
-      "packageVersion": "3.1.0"
+      "packageVersion": "3.2.0"
     },
     "luci-app-upnp-nat-relay": {
       "repository": "https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git",
@@ -61,9 +61,9 @@
     "cloudflare-ip-mark-exec": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/cloudflare-ip-mark",
-      "ref": "05406033071409c824d6e54ffba576b4df317383",
+      "ref": "bfc95001b612181c88df5ae3dadfabe8f0dad657",
       "state": "locked",
-      "packageVersion": "3.1.0"
+      "packageVersion": "3.2.0"
     }
   },
   "rillRuntime": {
