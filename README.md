@@ -23,20 +23,35 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 10 个软件包 · 源锁 `36e573f4` · [构建 50624881351](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50624881351)
+> **已发布** · 25 个软件包 · 源锁 `ccfae732` · [构建 50642050378](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50642050378)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
-| [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx 站点、证书与日志管理 | 1.8.14 | 24.10 / 25.12 · 7 种架构 |
-| [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP 测速优选与节点更新 | 3.2.1 | 24.10 / 25.12 · 7 种架构 |
-| [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | 下游 UPnP 映射中继到上游 | 1.3.17 | 24.10 / 25.12 · 7 种架构 |
-| [luci-app-openclash](https://github.com/vernesong/OpenClash) | 第三方 Clash / Mihomo LuCI 插件 | 0.48.002 | 24.10 / 25.12 · 7 种架构 |
-| [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | 网络性能测试与事务式调优 | 1.1.3 | 24.10 / 25.12 · 6 种架构 |
-| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill 通用运行时 | 1.10.0-r2 | 24.10 / 25.12 · 6 种架构 |
-| [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill Runtime 软件包管理 | 1.0.0 | 24.10 / 25.12 · 7 种架构 |
-| [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS 分流与转发核心 | 5.3.4.1-r15 | 25.12 · 2 种架构 |
-| [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | mosdns 的 LuCI 界面 | 1.7.15.3 | 25.12 · 2 种架构 |
-| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | — | 3.2.1 | 24.10 / 25.12 · 2 种架构 |
+| [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx 站点、证书与日志管理 | 1.8.14 | 24.10 / 25.12 / 25.12 · 7 种架构 |
+| [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP 测速优选与节点更新 | 3.2.1 | 24.10 / 25.12 / 25.12 · 7 种架构 |
+| [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | 下游 UPnP 映射中继到上游 | 1.3.17 | 24.10 / 25.12 / 25.12 · 7 种架构 |
+| [luci-app-openclash](https://github.com/vernesong/OpenClash) | 第三方 Clash / Mihomo LuCI 插件 | 0.48.002 | 24.10 / 25.12 / 25.12 · 7 种架构 |
+| [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | 网络性能测试与事务式调优 | 1.1.3 | 24.10 / 25.12 / 25.12 · 6 种架构 |
+| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill 通用运行时 | 1.10.0-r2 | 24.10 / 25.12 / 25.12 · 6 种架构 |
+| [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill Runtime 软件包管理 | 1.0.0 | 24.10 / 25.12 / 25.12 · 7 种架构 |
+| [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS 分流与转发核心 | 5.3.4.1-r15 | 25.12 / 25.12 · 2 种架构 |
+| [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | mosdns 的 LuCI 界面 | 1.7.15.3 | 25.12 / 25.12 · 2 种架构 |
+| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | — | 3.2.1 | 24.10 / 25.12 / 25.12 · 2 种架构 |
+| [kmod-tcp-bbr3](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0.0 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [vmlinux-btf](https://github.com/QiuSimons/OpenWrt-Add) | — | 6.12.122 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [system-addon](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [flowcone](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.2.9 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [nat6](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0.0 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-app-flowcone](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.348.30763~1552e1e | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-app-bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.16.134554 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-app-vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.1.0 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-app-arpbind](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-app-ramfree](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-app-aurora-config](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.2.5 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-theme-aurora](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.4.4 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-theme-vantage](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.4.1 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 
 *本表随发布自动更新；完整架构与资格矩阵见 [support-matrix.json](https://hello-yunshu.github.io/yun-openwrt-packages/support-matrix.json)。*
 <!-- AUTO:END -->
