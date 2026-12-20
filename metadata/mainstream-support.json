@@ -570,7 +570,7 @@
       "license": "GPL-3.0-or-later OFL-1.1",
       "languagePackage": {
         "name": "luci-i18n-vantage-theme-zh-cn",
-        "version": "1.4.0-r1",
+        "version": "1.4.1-r1",
         "versionSource": "package-version-release"
       },
       "qualificationState": "pending-current-source-build",
