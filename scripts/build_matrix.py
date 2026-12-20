@@ -99,7 +99,17 @@ def pending_source_locks(data: dict | None = None) -> list[tuple[str, str]]:
     return pending
 
 
-def generate(scope: str = "all-required") -> list[dict]:
+def expected_version(source_version: str, package: dict, release: dict) -> str:
+    version = effective_package_version(source_version, package) if package.get("localRevision") else source_version
+    if package.get("kernelModule"):
+        kernel_version = release.get("kernelVersion")
+        if not isinstance(kernel_version, str) or not kernel_version:
+            raise ValueError(f"{package.get('name', 'kernel package')}: release {release['version']} lacks kernelVersion")
+        return f"{kernel_version}.{version}"
+    return version
+
+
+def generate(scope: str = "all-required", packages_filter: set[str] | None = None) -> list[dict]:
     data = load_matrix()
     lock = json.loads(SOURCE_LOCK.read_text(encoding="utf-8"))
     package_locks = lock.get("packages", {})
@@ -113,6 +123,8 @@ def generate(scope: str = "all-required") -> list[dict]:
     rows = []
     for package_name, package in data["packages"].items():
         if package_name not in available:
+            continue
+        if packages_filter is not None and package_name not in packages_filter:
             continue
         allowed_arches = set(package["architectures"])
         for release in data["releases"]:
@@ -145,6 +157,7 @@ def generate(scope: str = "all-required") -> list[dict]:
                         f"{package_name}: release-mode local revision requires a numeric "
                         "packageRelease in source-lock.json"
                     )
+                language_package = package.get("languagePackage") or {}
                 rows.append({
                     "package": package_name,
                     "buildMode": (
@@ -160,7 +173,24 @@ def generate(scope: str = "all-required") -> list[dict]:
                     "localRevisionMode": local_mode,
                     "localVersion": local_version,
                     "packageRelease": package_release,
-                    "expectedPackageVersion": local_version or source_version,
+                    "expectedPackageVersion": expected_version(source_version, package, release),
+                    "kernelModule": bool(package.get("kernelModule")),
+                    "kernelVersion": release.get("kernelVersion", ""),
+                    # LuCI recipes without PKG_VERSION derive it from git history.
+                    # The derived value is pinned in source-lock.json and passed
+                    # as a make override so the build does not depend on a .git tree.
+                    "sourceVersionOverride": (
+                        source_version if package.get("versionSource") == "luci-findrev" else ""
+                    ),
+                    "poVersionOverride": language_package.get("version", ""),
+                    "languagePackageName": language_package.get("name", ""),
+                    "languagePackageVersion": language_package.get("version", ""),
+                    "luciLangZhHans": bool(package.get("luciZhHans") or language_package),
+                    "sourceRoot": package.get("sourceRoot", ""),
+                    "sourceRootVariable": package.get("sourceRootVariable", ""),
+                    "rustToolchain": bool(package.get("rustToolchain")),
+                    "sdkImage": release.get("sdkImage") or f"ghcr.io/openwrt/sdk:{target['sdkPrefix']}-v{release['version']}",
+                    "sdkSwap": bool(release.get("sdkSwap")),
                     "rillSourceCommit": (
                         package_locks["rill-runtime-manager"].get("ref", "")
                         if package_name in {"luci-app-cloudflare-ip", "luci-app-performance-manager-all"}
@@ -179,20 +209,22 @@ def generate(scope: str = "all-required") -> list[dict]:
     return rows
 
 
-def index_matrix(scope: str = "all-required") -> list[dict]:
-    rows = generate(scope)
-    selected = sorted({row["packageArch"] for row in rows})
+def index_matrix(scope: str = "all-required", packages_filter: set[str] | None = None) -> list[dict]:
+    rows = generate(scope, packages_filter)
+    pairs = {(row["openwrtVersion"], row["packageArch"]) for row in rows}
     data = load_matrix()
     result = []
     for release in data["releases"]:
         for arch in data["architectures"]:
-            if arch["packageArch"] not in selected:
+            if (release["version"], arch["packageArch"]) not in pairs:
                 continue
             result.append({
                 "openwrtVersion": release["version"],
                 "packageFormat": release["packageFormat"],
                 "packageArch": arch["packageArch"],
                 "sdkTag": f"x86_64-v{release['version']}",
+                "sdkImage": release.get("sdkImage") or f"ghcr.io/openwrt/sdk:x86_64-v{release['version']}",
+                "sdkSwap": bool(release.get("sdkSwap")),
             })
     return result
 
@@ -203,7 +235,13 @@ def main() -> int:
     parser.add_argument("--scope", choices=("all-required", "available-only"), default="all-required")
     parser.add_argument("--counts", action="store_true", help="print the matrix row count instead of JSON")
     parser.add_argument("--show-pending", action="store_true", help="report the complete proposed matrix and pending locks without building")
+    parser.add_argument("--packages", default="", help="optional comma-separated package filter for a targeted verification run")
     args = parser.parse_args()
+    packages_filter = {name.strip() for name in args.packages.split(",") if name.strip()} or None
+    if packages_filter is not None:
+        unknown = packages_filter - set(load_matrix()["packages"])
+        if unknown:
+            parser.error(f"unknown package(s): {', '.join(sorted(unknown))}")
     if args.show_pending:
         data = load_matrix()
         all_rows = 0
@@ -216,7 +254,7 @@ def main() -> int:
             "pendingSourceLocks": [{"package": package, "reason": reason} for package, reason in pending_source_locks(data)],
         }, indent=2))
         return 0
-    rows = generate(args.scope)
+    rows = generate(args.scope, packages_filter)
     if args.github_output:
         with Path(args.github_output).open("a", encoding="utf-8") as output:
             runtime_rows = [row for row in rows if row["package"] == "rill-runtime"]
@@ -224,7 +262,7 @@ def main() -> int:
             output.write("matrix=" + json.dumps({"include": build_rows}, separators=(",", ":")) + "\n")
             output.write("runtime_matrix=" + json.dumps({"include": runtime_rows}, separators=(",", ":")) + "\n")
             output.write("runtime_count=" + str(len(runtime_rows)) + "\n")
-            output.write("index_matrix=" + json.dumps({"include": index_matrix(args.scope)}, separators=(",", ":")) + "\n")
+            output.write("index_matrix=" + json.dumps({"include": index_matrix(args.scope, packages_filter)}, separators=(",", ":")) + "\n")
             output.write("packages=" + ",".join(sorted({row["package"] for row in rows})) + "\n")
     if args.counts:
         print(len(rows))

@@ -35,7 +35,7 @@ RILL_SLUG = "hello-yunshu/rill-openwrt-packages"
 RILL_TAG = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+$")
 SHA1 = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
-VERSION_TOKEN = re.compile(r"[0-9][A-Za-z0-9._+\-]*")
+VERSION_TOKEN = re.compile(r"[0-9][A-Za-z0-9._+~\-]*")
 
 VERSION_FILE_NAMES = ("VERSION", "VERSION.txt")
 ASSIGNMENT = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?::=|\?=|\+=|=)\s*(.*?)\s*$")
@@ -272,11 +272,12 @@ def _resolve_version_value(value: str, variables: dict[str, str],
 
 def _resolve_pkg_version(makefile: str,
                          read_version_file: Callable[[], tuple[str, str] | None],
-                         read_include: Callable[[str], str | None] | None) -> VersionResolution:
+                         read_include: Callable[[str], str | None] | None,
+                         extra_variables: dict[str, str] | None = None) -> VersionResolution:
     attempted = ["inline PKG_VERSION"]
     include_texts = _load_include_texts(makefile, read_include, attempted)
     texts = [makefile] + [text for _, text in include_texts]
-    variables: dict[str, str] = {}
+    variables: dict[str, str] = dict(extra_variables or {})
     pkg_versions: list[str] = []
     for text in texts:
         for name, value in _assignment_pairs(text):
@@ -292,6 +293,14 @@ def _resolve_pkg_version(makefile: str,
             )
         raw = distinct[0]
         explicit = True
+    elif isinstance(extra_variables, dict) and "PKG_SRC_VERSION" in extra_variables:
+        # LuCI recipes without an explicit PKG_VERSION derive it from git
+        # history (findrev). The pinned derived version is supplied as a
+        # PKG_SRC_VERSION override so resolution stays deterministic without a
+        # .git directory in the staged package tree.
+        raw = extra_variables["PKG_SRC_VERSION"]
+        explicit = False
+        attempted.append("PKG_SRC_VERSION override")
     elif "PKG_SOURCE_VERSION" in variables:
         raw = variables["PKG_SOURCE_VERSION"]
         explicit = False
@@ -324,19 +333,48 @@ def _resolve_pkg_version(makefile: str,
 def resolve_pkg_version(makefile: str,
                         read_version_file: Callable[[], tuple[str, str] | None],
                         read_include: Callable[[str], str | None] | None = None,
-                        context: str = "") -> VersionResolution:
+                        context: str = "",
+                        extra_variables: dict[str, str] | None = None) -> VersionResolution:
     """Resolve a package version from the Makefile and local version inputs."""
     try:
-        return _resolve_pkg_version(makefile, read_version_file, read_include)
+        return _resolve_pkg_version(makefile, read_version_file, read_include, extra_variables)
     except VersionResolutionError as error:
         if context:
             raise VersionResolutionError(f"{context}: {error}") from error
         raise
 
 
+def sdk_linux_version(sdk_root: Path) -> str:
+    """Read the kernel version baked into the OpenWrt SDK tree."""
+    sdk_root = Path(sdk_root)
+    for release_file in sorted((sdk_root / "build_dir").glob("target-*/linux-*/linux-*/include/config/kernel.release")):
+        text = release_file.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    generic = sdk_root / "target/linux/generic"
+    patchver = None
+    for target_mk in sorted((sdk_root / "target/linux").glob("*/Makefile")):
+        match = re.search(r"^KERNEL_PATCHVER\s*:?=\s*(\S+)", target_mk.read_text(encoding="utf-8"), re.M)
+        if match:
+            patchver = match.group(1)
+            break
+    candidates = [generic / f"kernel-{patchver}"] if patchver else sorted(generic.glob("kernel-*"))
+    found = []
+    for path in candidates:
+        if not path.is_file():
+            continue
+        match = re.search(r"^LINUX_VERSION-([0-9.]+)\s*=\s*\.(\d+)", path.read_text(encoding="utf-8"), re.M)
+        if match:
+            found.append(f"{match.group(1)}.{match.group(2)}")
+    if not found:
+        raise VersionResolutionError(f"cannot determine LINUX_VERSION from SDK {sdk_root}")
+    return max(found, key=lambda item: tuple(int(part) for part in item.split(".") if part.isdigit()))
+
+
 def staged_source_version(source_tree: Path, path: str, sdk_root: Path | None,
                           sdk_package: Path | None = None,
-                          package_name: str | None = None) -> str:
+                          package_name: str | None = None,
+                          extra_variables: dict[str, str] | None = None) -> str:
     source_tree = Path(source_tree)
     source_package = source_tree / path
     context = f"package={package_name or 'unknown'} source_tree={source_tree} path={path}"
@@ -363,8 +401,15 @@ def staged_source_version(source_tree: Path, path: str, sdk_root: Path | None,
                     return filename, candidate.read_text(encoding="utf-8")
         return None
 
+    merged_variables: dict[str, str] = dict(extra_variables or {})
+    if sdk_root is not None:
+        try:
+            merged_variables["LINUX_VERSION"] = sdk_linux_version(Path(sdk_root))
+        except VersionResolutionError:
+            pass
     resolution = resolve_pkg_version(
-        makefile, read_version_file, read_include, context=context
+        makefile, read_version_file, read_include, context=context,
+        extra_variables=merged_variables,
     )
     if sdk_package is not None:
         sdk_package = Path(sdk_package)
@@ -798,12 +843,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sdk-root", type=Path, help="stage the required VERSION into this SDK")
     parser.add_argument("--sdk-package", type=Path, help="stage VERSION beside this SDK package recipe")
     parser.add_argument("--package-name", help="package name used in diagnostics")
+    parser.add_argument(
+        "--define", action="append", default=[], metavar="KEY=VALUE",
+        help="extra make variable used to resolve the staged package version",
+    )
     args = parser.parse_args(argv)
     if args.source_tree is not None:
         if args.package_path is None or args.write:
             parser.error("--source-tree requires --package-path and cannot be used with --write")
+        defines: dict[str, str] = {}
+        for item in args.define:
+            key, sep, value = item.partition("=")
+            if not sep or not key:
+                parser.error(f"--define expects KEY=VALUE, got {item!r}")
+            defines[key] = value
         print(staged_source_version(args.source_tree, args.package_path, args.sdk_root,
-                                    args.sdk_package, args.package_name))
+                                    args.sdk_package, args.package_name,
+                                    extra_variables=defines))
         return 0
     if (args.package_path is not None or args.sdk_root is not None
             or args.sdk_package is not None or args.package_name is not None):

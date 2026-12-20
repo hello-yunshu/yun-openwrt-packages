@@ -17,18 +17,23 @@ SPEC.loader.exec_module(assemble_feed)
 
 
 class AssembleFeedTests(unittest.TestCase):
-    def fixture_identity(self, package):
+    def fixture_identity(self, package, release=None):
         lock = json.loads((assemble_feed.ROOT / "metadata/source-lock.json").read_text())
         support = json.loads((assemble_feed.ROOT / "metadata/mainstream-support.json").read_text())
         item = lock.get("rillRuntime", {}) if package == "rill-runtime" else lock.get("packages", {}).get(package, {})
         package_meta = support.get("packages", {}).get(package, {})
         local_revision = package_meta.get("localRevision")
-        mode = package_meta.get("localRevisionMode", "version")
         version = (
             f"{item.get('packageVersion')}.{local_revision}"
             if local_revision
             else item.get("packageVersion") or "1.0"
         )
+        if package_meta.get("kernelModule"):
+            kernel_version = next(
+                (entry.get("kernelVersion") for entry in support["releases"] if entry["version"] == release),
+                "6.12.122",
+            )
+            version = f"{kernel_version}.{version}"
         return (
             item.get("releaseTag") or item.get("ref") or "fixture-sha",
             version,
@@ -46,11 +51,19 @@ class AssembleFeedTests(unittest.TestCase):
             "sourceRef": source_ref,
             "packageVersion": package_version,
         }
-        if package == "luci-app-mosdns":
-            language_name = "luci-i18n-mosdns-zh-cn-fixture.apk"
+        support = json.loads((assemble_feed.ROOT / "metadata/mainstream-support.json").read_text())
+        language_meta = support.get("packages", {}).get(package, {}).get("languagePackage")
+        if package == "luci-app-mosdns" or language_meta:
+            if language_meta:
+                language_package = language_meta["name"]
+                language_name = f"{language_package}-{language_meta['version']}.apk"
+            else:
+                language_package = "luci-i18n-mosdns-zh-cn"
+                language_name = "luci-i18n-mosdns-zh-cn-fixture.apk"
             language_bytes = b"fixture-language"
             (source_dir / language_name).write_bytes(language_bytes)
             evidence["languagePackage"] = {
+                "package": language_package,
                 "filename": language_name,
                 "sha256": hashlib.sha256(language_bytes).hexdigest(),
                 "compiledLmoVerified": True,
@@ -66,7 +79,7 @@ class AssembleFeedTests(unittest.TestCase):
                 source_dir = artifacts / release / arch
                 source_dir.mkdir(parents=True)
                 for package, extension in packages:
-                    source_ref, package_version = self.fixture_identity(package)
+                    source_ref, package_version = self.fixture_identity(package, release)
                     if package == "rill-runtime":
                         filename = f"rill-runtime-v{release}-{arch}{extension}"
                     elif extension == ".ipk":
@@ -109,7 +122,7 @@ class AssembleFeedTests(unittest.TestCase):
                 source_dir = artifacts / release / arch
                 source_dir.mkdir(parents=True)
                 for package, extension in entries:
-                    source_ref, package_version = self.fixture_identity(package)
+                    source_ref, package_version = self.fixture_identity(package, release)
                     if extension == ".ipk":
                         filename = (
                             f"{package}_{package_version}-r7_{arch}.ipk"
@@ -165,7 +178,7 @@ class AssembleFeedTests(unittest.TestCase):
                 source_dir = artifacts / release / arch
                 source_dir.mkdir(parents=True)
                 for package, extension in entries:
-                    source_ref, package_version = self.fixture_identity(package)
+                    source_ref, package_version = self.fixture_identity(package, release)
                     filename = f"{package}_{package_version}_all.ipk" if extension == ".ipk" else f"{package}-{package_version}-r1.apk"
                     artifact = source_dir / filename
                     artifact.write_bytes(b"fixture")
@@ -188,7 +201,7 @@ class AssembleFeedTests(unittest.TestCase):
                 source_dir = artifacts / release / arch
                 source_dir.mkdir(parents=True)
                 for package, extension in entries:
-                    source_ref, package_version = self.fixture_identity(package)
+                    source_ref, package_version = self.fixture_identity(package, release)
                     if package == "rill-runtime":
                         filename = f"rill-runtime-v{release}-{arch}{extension}"
                     elif extension == ".ipk":

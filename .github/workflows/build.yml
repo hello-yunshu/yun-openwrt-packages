@@ -1,4 +1,5 @@
 name: Build unified OpenWrt feed candidate
+run-name: Build unified OpenWrt feed candidate (${{ github.event_name }} by ${{ github.event.sender.login }})
 
 on:
   workflow_dispatch:
@@ -16,8 +17,13 @@ on:
         required: true
         type: boolean
         default: false
+      packages:
+        description: Optional comma-separated package names for a targeted verification run.
+        required: false
+        type: string
+        default: ''
   repository_dispatch:
-    types: [upstream-release]
+    types: [upstream-release, yun-feed-publish]
   schedule:
     # Every six hours. The refresh job only commits when an upstream release moved.
     - cron: '17 */6 * * *'
@@ -89,20 +95,42 @@ jobs:
       - name: Validate support and immutable source locks
         id: matrix
         env:
-          SCOPE: ${{ inputs.scope || 'all-required' }}
           EVENT_NAME: ${{ github.event_name }}
-          PUBLISH_INPUT: ${{ inputs.publish }}
+          EVENT_ACTION: ${{ github.event.action }}
+          SENDER: ${{ github.event.sender.login }}
+          REF: ${{ github.ref }}
+          INPUT_SCOPE: ${{ inputs.scope }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_PACKAGES: ${{ inputs.packages }}
+          PAYLOAD_SCOPE: ${{ github.event.client_payload.scope }}
+          PAYLOAD_PUBLISH: ${{ github.event.client_payload.publish }}
+          PAYLOAD_PACKAGES: ${{ github.event.client_payload.packages }}
         run: |
           set -euo pipefail
-          echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH_INPUT" != true ]; then
-            echo "publish=false" >> "$GITHUB_OUTPUT"
+          echo "trigger: event_name=$EVENT_NAME event_action=$EVENT_ACTION sender=$SENDER ref=$REF" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT_NAME" = repository_dispatch ] && [ "$EVENT_ACTION" = yun-feed-publish ]; then
+            SCOPE="${PAYLOAD_SCOPE:-available-only}"
+            PACKAGES_INPUT="${PAYLOAD_PACKAGES:-}"
+            case "$PAYLOAD_PUBLISH" in
+              true|TRUE|True) PUBLISH=true ;;
+              *) PUBLISH=false ;;
+            esac
           else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
+            SCOPE="${INPUT_SCOPE:-all-required}"
+            PACKAGES_INPUT="${INPUT_PACKAGES:-}"
+            if [ "$EVENT_NAME" = workflow_dispatch ]; then
+              if [ "$INPUT_PUBLISH" = true ]; then PUBLISH=true; else PUBLISH=false; fi
+            else
+              # schedule and upstream-release keep publishing automatically.
+              PUBLISH=true
+            fi
           fi
+          echo "resolved: scope=$SCOPE publish=$PUBLISH packages=${PACKAGES_INPUT:-<all>}"
+          echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_*.py'
           python3 scripts/validate_mainstream_support.py
-          python3 scripts/build_matrix.py --scope "$SCOPE" --github-output "$GITHUB_OUTPUT"
+          python3 scripts/build_matrix.py --scope "$SCOPE" --packages "$PACKAGES_INPUT" --github-output "$GITHUB_OUTPUT"
 
   build-package:
     name: ${{ matrix.package }} / ${{ matrix.openwrtVersion }} / ${{ matrix.packageArch }}
@@ -113,7 +141,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/openwrt/sdk:${{ matrix.sdkTag }}
+      image: ${{ matrix.sdkImage }}
       options: --user root
     defaults:
       run:
@@ -124,6 +152,45 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit_sha }}
           persist-credentials: false
+
+      # Some brand-new OpenWrt point releases do not have an SDK container
+      # image yet (for example 25.12.7). Reuse the previous image as the host
+      # environment and unpack the official SDK tarball into /builder instead.
+      - name: Prepare OpenWrt SDK ${{ matrix.openwrtVersion }}
+        if: ${{ matrix.sdkSwap }}
+        env:
+          OPENWRT_VERSION: ${{ matrix.openwrtVersion }}
+          OPENWRT_TARGET: ${{ matrix.target }}
+          OPENWRT_SUBTARGET: ${{ matrix.subtarget }}
+        run: |
+          set -euo pipefail
+          # Debian 11 bullseye-security is retired and its stale index still
+          # references removed pool files (libbpf0_0.3-2+deb11u1 -> 404), which
+          # breaks host tool installs. zstd, dwarves and llvm all live in the
+          # base suite, so drop the retired security source before refreshing.
+          for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do
+            [ -f "$f" ] || continue
+            sed -i -E '/debian-security/ s/^[[:space:]]*deb(-src)?[[:space:]]/#&/' "$f" || true
+          done
+          for f in /etc/apt/sources.list.d/*.sources; do
+            [ -f "$f" ] || continue
+            awk 'BEGIN { RS=""; ORS="\n\n" } $0 !~ /debian-security/ { print }' "$f" > "$f.tmp" && mv "$f.tmp" "$f" || true
+          done
+          command -v zstd >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq --no-install-recommends zstd; }
+          if ! command -v pahole >/dev/null 2>&1 || ! command -v llvm-objcopy >/dev/null 2>&1; then
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends dwarves llvm
+          fi
+          base_url="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}/"
+          tarball="$(curl -fsSL --retry 3 "$base_url" | grep -oE 'openwrt-sdk-[^"]+\.tar\.zst' | head -n1)"
+          test -n "$tarball"
+          curl -fsSL --retry 3 -o /tmp/openwrt-sdk.tar.zst "${base_url}${tarball}"
+          # /builder is a mount point in the SDK image, so it cannot be removed;
+          # clear its contents instead before unpacking the replacement SDK.
+          mkdir -p /builder
+          find /builder -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+          tar --zstd -xf /tmp/openwrt-sdk.tar.zst -C /builder --strip-components=1
+          rm -f /tmp/openwrt-sdk.tar.zst
+          test -f /builder/include/kernel-version.mk
 
       # Incremental build: one cache entry per immutable build cell. The key is
       # bound to the exact upstream source commit (sourceRef), the Rill source
@@ -140,7 +207,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/out
           key: >-
-            yun-feed-pkg-v2-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/luci_i18n_version.py', 'scripts/verify_mosdns_i18n.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'metadata/source-lock.json', 'keys/yun-feed.rsa.pub') }}
+            yun-feed-pkg-v2-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/luci_i18n_version.py', 'scripts/verify_mosdns_i18n.py', 'scripts/verify_luci_i18n.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'metadata/source-lock.json', 'keys/yun-feed.rsa.pub') }}
 
       - name: Report incremental build decision
         env:
@@ -179,7 +246,10 @@ jobs:
           set -euo pipefail
           git config --global http.version HTTP/1.1
           ./scripts/feeds update base packages luci
-          ./scripts/feeds install luci-base rust
+          # Install the whole base/packages/luci feed set: OpenWrt-Add recipes
+          # declare runtime dependencies (nftables, kmod-sched-*, luci-lib-jsonc,
+          # curl, ip, ...) that defconfig otherwise drops before compiling.
+          ./scripts/feeds install -a -p base -p packages -p luci
       - name: Fetch and verify package source commit
         if: ${{ steps.pkg-cache.outputs.cache-hit != 'true' }}
         working-directory: /builder
@@ -190,6 +260,8 @@ jobs:
           PKG_NAME: ${{ matrix.package }}
           EXPECTED_PACKAGE_VERSION: ${{ matrix.expectedPackageVersion }}
           SOURCE_PACKAGE_VERSION: ${{ matrix.sourcePackageVersion }}
+          SOURCE_VERSION_OVERRIDE: ${{ matrix.sourceVersionOverride }}
+          PO_VERSION_OVERRIDE: ${{ matrix.poVersionOverride }}
           RILL_SOURCE_COMMIT: ${{ matrix.rillSourceCommit }}
         run: |
           set -euo pipefail
@@ -202,9 +274,17 @@ jobs:
           test "$(git -C /tmp/pkg-src rev-parse HEAD)" = "$PKG_REF"
           cp -a "/tmp/pkg-src/$PKG_SOURCE_PATH/." "package/$PKG_NAME/"
           test -f "package/$PKG_NAME/Makefile"
+          define_args=()
+          if [ -n "$SOURCE_VERSION_OVERRIDE" ]; then
+            define_args+=(--define "PKG_SRC_VERSION=$SOURCE_VERSION_OVERRIDE")
+          fi
+          if [ -n "$PO_VERSION_OVERRIDE" ]; then
+            define_args+=(--define "PKG_PO_VERSION=$PO_VERSION_OVERRIDE")
+          fi
           source_version=$(python3 "$GITHUB_WORKSPACE/scripts/update_source_lock.py" \
             --source-tree /tmp/pkg-src --package-path "$PKG_SOURCE_PATH" --sdk-root "$PWD" \
-            --sdk-package "package/$PKG_NAME" --package-name "$PKG_NAME")
+            --sdk-package "package/$PKG_NAME" --package-name "$PKG_NAME" \
+            "${define_args[@]}")
           if [[ "$source_version" != "$SOURCE_PACKAGE_VERSION" ]]; then
             echo "::error::$PKG_NAME source version $source_version does not match locked version $SOURCE_PACKAGE_VERSION"
             exit 1
@@ -292,6 +372,21 @@ jobs:
             fi
           fi
           grep -E '^(PKG_NAME|PKG_VERSION|PKG_RELEASE|PKGARCH):=' "package/$PKG_NAME/Makefile" || true
+      - name: Prepare Rust toolchain for source-built packages
+        if: ${{ matrix.rustToolchain && steps.pkg-cache.outputs.cache-hit != 'true' }}
+        env:
+          RUST_TARGET: ${{ matrix.rustTarget }}
+        run: |
+          set -euo pipefail
+          test -n "$RUST_TARGET"
+          export CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup"
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+              sh -s -- -y --default-toolchain stable --profile minimal --no-modify-path
+          fi
+          export PATH="$CARGO_HOME/bin:$PATH"
+          cargo --version
+          rustup target add "$RUST_TARGET"
       - name: Prepare Rust toolchain for the Rill runtime dependency
         if: ${{ matrix.package == 'luci-app-performance-manager-all' && steps.pkg-cache.outputs.cache-hit != 'true' }}
         working-directory: /tmp/rill-src
@@ -340,6 +435,12 @@ jobs:
           LOCAL_REVISION: ${{ matrix.localRevision }}
           LOCAL_REVISION_MODE: ${{ matrix.localRevisionMode }}
           PACKAGE_RELEASE: ${{ matrix.packageRelease }}
+          SOURCE_VERSION_OVERRIDE: ${{ matrix.sourceVersionOverride }}
+          PO_VERSION_OVERRIDE: ${{ matrix.poVersionOverride }}
+          LANGUAGE_PACKAGE_NAME: ${{ matrix.languagePackageName }}
+          LUCI_LANG_ZH_HANS: ${{ matrix.luciLangZhHans }}
+          SOURCE_ROOT: ${{ matrix.sourceRoot }}
+          SOURCE_ROOT_VARIABLE: ${{ matrix.sourceRootVariable }}
         run: |
           set -euo pipefail
           # 同名同版本但内容不同的坑：OpenWrt-Add 的 mosdns-5.3.4-r15 与本 feed
@@ -393,10 +494,19 @@ jobs:
               "$(readlink -f "package/${PKG_NAME}")" --po-version "$i18n_version"
             echo "LuCI translation version: ${i18n_version}"
           fi
+          # SDK Config.in defaults CONFIG_ALL=y: with ALL enabled every feed
+          # package is selected and openssl-util drags in kernel/linux plus the
+          # 641 MB linux-firmware tarball. Keep only the requested package and
+          # its real dependency closure.
+          printf 'CONFIG_ALL=n\nCONFIG_ALL_KMODS=n\nCONFIG_ALL_NONSHARED=n\n' >> .config
           echo "CONFIG_PACKAGE_${PKG_NAME}=y" >> .config
-          if [ "$PKG_NAME" = "luci-app-mosdns" ]; then
+          if [ "$PKG_NAME" = "luci-app-mosdns" ] || [ "$LUCI_LANG_ZH_HANS" = "true" ]; then
             echo 'CONFIG_LUCI_LANG_zh_Hans=y' >> .config
+          fi
+          if [ "$PKG_NAME" = "luci-app-mosdns" ]; then
             echo 'CONFIG_PACKAGE_luci-i18n-mosdns-zh-cn=y' >> .config
+          elif [ -n "$LANGUAGE_PACKAGE_NAME" ]; then
+            echo "CONFIG_PACKAGE_${LANGUAGE_PACKAGE_NAME}=y" >> .config
           fi
           if [ "$PKG_NAME" = "cloudflare-ip-mark-exec" ]; then
             # 适配层 C 代码 include <curl/curl.h>，头文件由 feeds 的 libcurl
@@ -451,7 +561,19 @@ jobs:
           # luci-app-mosdns's recipe also defines its i18n sibling packages;
           # enabling CONFIG_PACKAGE_luci-i18n-mosdns-zh-cn above makes the
           # same package-directory compile emit the required language APK.
-          make "package/${PKG_NAME}/compile" V=s -j"$(nproc)" </dev/null
+          make_args=()
+          if [ -n "$SOURCE_VERSION_OVERRIDE" ]; then
+            make_args+=("PKG_SRC_VERSION=$SOURCE_VERSION_OVERRIDE")
+          fi
+          if [ -n "$PO_VERSION_OVERRIDE" ]; then
+            make_args+=("PKG_PO_VERSION=$PO_VERSION_OVERRIDE")
+          fi
+          if [ -n "$SOURCE_ROOT_VARIABLE" ]; then
+            test -n "$SOURCE_ROOT"
+            test -d "/tmp/pkg-src/$SOURCE_ROOT"
+            make_args+=("${SOURCE_ROOT_VARIABLE}=/tmp/pkg-src/${SOURCE_ROOT}")
+          fi
+          make "package/${PKG_NAME}/compile" "${make_args[@]}" V=s -j"$(nproc)" </dev/null
       - name: Verify restored artifact identity
         if: ${{ steps.pkg-cache.outputs.cache-hit == 'true' }}
         env:
@@ -486,6 +608,9 @@ jobs:
           SDK_TAG: ${{ matrix.sdkTag }}
           SOURCE_REF: ${{ matrix.sourceRef }}
           EXPECTED_PACKAGE_VERSION: ${{ matrix.expectedPackageVersion }}
+          KERNEL_MODULE: ${{ matrix.kernelModule }}
+          LANGUAGE_PACKAGE_NAME: ${{ matrix.languagePackageName }}
+          LANGUAGE_PACKAGE_VERSION: ${{ matrix.languagePackageVersion }}
         run: |
           set -euo pipefail
           test -n "$EXPECTED_PACKAGE_VERSION"
@@ -497,7 +622,11 @@ jobs:
           else
             package_pattern="${PKG_NAME}-${EXPECTED_PACKAGE_VERSION}"'*.apk'
           fi
-          mapfile -t packages < <(find bin/packages -type f -name "$package_pattern" -print | sort)
+          if [ "$KERNEL_MODULE" = "true" ]; then
+            mapfile -t packages < <(find bin/packages bin/targets -type f -name "$package_pattern" -print | sort)
+          else
+            mapfile -t packages < <(find bin/packages -type f -name "$package_pattern" -print | sort)
+          fi
           test "${#packages[@]}" -eq 1
           if [ -n "$EXPECTED_PACKAGE_VERSION" ]; then
             package_file=$(basename "${packages[0]}")
@@ -511,24 +640,41 @@ jobs:
           mkdir -p "$output"
           cp "${packages[0]}" "$output/"
           i18n_evidence='null'
+          language_name=''
           if [ "$PKG_NAME" = luci-app-mosdns ]; then
+            language_name='luci-i18n-mosdns-zh-cn'
+          elif [ -n "$LANGUAGE_PACKAGE_NAME" ]; then
+            language_name="$LANGUAGE_PACKAGE_NAME"
+          fi
+          if [ -n "$language_name" ]; then
             mapfile -t i18n_packages < <(find bin/packages -type f \
-              -name 'luci-i18n-mosdns-zh-cn-*.apk' -print | sort)
+              -name "${language_name}-*.apk" -print | sort)
             test "${#i18n_packages[@]}" -eq 1 || {
-              echo "expected exactly one luci-i18n-mosdns-zh-cn APK, found ${#i18n_packages[@]}" >&2
+              echo "expected exactly one ${language_name} APK, found ${#i18n_packages[@]}" >&2
               exit 1
             }
             cp "${i18n_packages[0]}" "$output/"
-            python3 "$GITHUB_WORKSPACE/scripts/verify_mosdns_i18n.py" \
-              "${i18n_packages[0]}" \
-              --apk-tool "$PWD/staging_dir/host/bin/apk" \
-              --evidence "$output/luci-app-mosdns.zh-cn-i18n.json"
-            i18n_evidence=$(cat "$output/luci-app-mosdns.zh-cn-i18n.json")
+            if [ "$PKG_NAME" = luci-app-mosdns ]; then
+              python3 "$GITHUB_WORKSPACE/scripts/verify_mosdns_i18n.py" \
+                "${i18n_packages[0]}" \
+                --apk-tool "$PWD/staging_dir/host/bin/apk" \
+                --evidence "$output/luci-app-mosdns.zh-cn-i18n.json"
+              i18n_evidence=$(cat "$output/luci-app-mosdns.zh-cn-i18n.json")
+            else
+              i18n_args=(--package "$language_name" --apk-tool "$PWD/staging_dir/host/bin/apk"
+                --evidence "$output/${PKG_NAME}.zh-cn-i18n.json")
+              if [ -n "$LANGUAGE_PACKAGE_VERSION" ]; then
+                i18n_args+=(--expected-version "$LANGUAGE_PACKAGE_VERSION")
+              fi
+              python3 "$GITHUB_WORKSPACE/scripts/verify_luci_i18n.py" \
+                "${i18n_packages[0]}" "${i18n_args[@]}"
+              i18n_evidence=$(cat "$output/${PKG_NAME}.zh-cn-i18n.json")
+            fi
           fi
           if [ "$PKG_FORMAT" = apk ]; then
             test -x staging_dir/host/bin/apk
             staging_dir/host/bin/apk --keys-dir "$GITHUB_WORKSPACE/keys" verify "$output/$(basename "${packages[0]}")"
-            if [ "$PKG_NAME" = luci-app-mosdns ]; then
+            if [ -n "$language_name" ]; then
               staging_dir/host/bin/apk --keys-dir "$GITHUB_WORKSPACE/keys" verify "$output/$(basename "${i18n_packages[0]}")"
             fi
           fi
@@ -699,7 +845,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.index_matrix) }}
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/openwrt/sdk:${{ matrix.sdkTag }}
+      image: ${{ matrix.sdkImage }}
       options: --user root
     defaults:
       run:
@@ -837,7 +983,10 @@ jobs:
           import json, shutil
           from pathlib import Path
           meta = json.loads(Path('metadata/mainstream-support.json').read_text())
-          apk_releases = sorted(r['version'] for r in meta['releases'] if r.get('packageFormat') == 'apk')
+          apk_releases = sorted(
+              r['version'] for r in meta['releases']
+              if r.get('packageFormat') == 'apk' and r.get('mirrorToRoot', True)
+          )
           if not apk_releases:
               raise SystemExit('no apk release is declared in metadata/mainstream-support.json')
           latest = apk_releases[-1]

@@ -37,6 +37,9 @@ def covers_release(package: dict, release_version: str) -> bool:
     its nginx version and its cross-compile patch set to the feed branch of one
     release line, so it is not built (and not qualified) for the others.
     """
+    release_versions = package.get("releaseVersions")
+    if release_versions is not None:
+        return release_version in release_versions
     declared = package.get("releaseSeries")
     return not declared or release_series(release_version) in declared
 
@@ -47,7 +50,7 @@ def validate(data: dict | None = None) -> dict:
     if data.get("schemaVersion") != 1:
         raise ValueError("unsupported mainstream support schema")
     releases = {item["version"]: item["packageFormat"] for item in data["releases"]}
-    expected_releases = {"24.10.8": "ipk", "25.12.6": "apk"}
+    expected_releases = {"24.10.8": "ipk", "25.12.6": "apk", "25.12.7": "apk"}
     if releases != expected_releases:
         raise ValueError(f"release/package-format mismatch: {releases!r}")
 
@@ -92,6 +95,9 @@ def validate(data: dict | None = None) -> dict:
                 or ".." in Path(path).parts
             ):
                 raise ValueError(f"{name} must declare a relative source path")
+        if item.get("kernelModule"):
+            if not isinstance(item.get("license"), str) or not item["license"]:
+                raise ValueError(f"{name} kernel module must preserve its upstream license")
         local_revision = item.get("localRevision")
         if local_revision is not None:
             # The effective version is recomputed on every upstream refresh.

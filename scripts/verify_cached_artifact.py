@@ -88,12 +88,25 @@ def verify(
                 f"{evidence.get(key)!r} != {want!r}"
             )
     language = evidence.get("languagePackage")
-    if package == "luci-app-mosdns":
+    language_meta = None
+    support = Path(__file__).resolve().parents[1] / "metadata/mainstream-support.json"
+    if support.is_file():
+        data = json.loads(support.read_text(encoding="utf-8"))
+        language_meta = data.get("packages", {}).get(package, {}).get("languagePackage")
+    if package == "luci-app-mosdns" or language_meta:
         if not isinstance(language, dict):
             raise ValueError(f"{source_dir}: missing verified languagePackage evidence")
         filename = language.get("filename")
         if not isinstance(filename, str) or Path(filename).name != filename:
             raise ValueError(f"{source_dir}: invalid languagePackage filename")
+        if language_meta:
+            expected_name = language_meta.get("name")
+            expected_version = language_meta.get("version")
+            if (
+                language.get("package") != expected_name
+                or filename != f"{expected_name}-{expected_version}.apk"
+            ):
+                raise ValueError(f"{source_dir}: languagePackage identity mismatch for {package}")
         language_artifact = source_dir / filename
         if not language_artifact.is_file():
             raise ValueError(f"{source_dir}: missing language package {filename}")
