@@ -44,6 +44,10 @@ class BuildMatrixTests(unittest.TestCase):
             "cloudflare-ip-mark-exec",
             "rill-runtime", "mosdns", "luci-app-mosdns",
             "kmod-tcp-bbr3", "vmlinux-btf",
+            "system-addon", "flowcone", "nat6", "luci-app-flowcone",
+            "bandix", "luci-app-bandix", "vc100", "luci-app-vc100",
+            "luci-app-arpbind", "luci-app-ramfree", "luci-app-aurora-config",
+            "luci-theme-aurora", "luci-theme-vantage",
         })
         self.assertTrue(all(
             len(row["sourceRef"]) == 40
@@ -139,11 +143,10 @@ class BuildMatrixTests(unittest.TestCase):
 
     def test_candidate_matrix_size_and_signing_axes(self):
         rows = build_matrix.generate("available-only")
-        # 102 = 98 基线 + cloudflare-ip-mark-exec 的 2 个架构 × 2 个发行版；
-        # 98 = 94 基线 + mosdns/luci-app-mosdns 各 2 个架构（x86_64、
-        # aarch64_generic）。这两个包声明了 releaseSeries ["25.12"]，因此
-        # 只为 apk 版本生成构建行，不会为 24.10.8 的 ipk 生成。
-        self.assertEqual(len(rows), 104)
+        # 104 = 98 基线 + cloudflare-ip-mark-exec 的 2 个架构 × 2 个发行版
+        # + 2 个 25.12.7 内核包；第二批 13 个 OpenWrt-Add 配方都只声明
+        # x86_64 + releaseVersions ["25.12.7"]，各贡献 1 行。
+        self.assertEqual(len(rows), 117)
         self.assertEqual(len(build_matrix.index_matrix("available-only")), 15)
 
     def test_noarch_cfi_and_manager_include_mips(self):

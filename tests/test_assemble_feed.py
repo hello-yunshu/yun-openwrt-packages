@@ -51,11 +51,19 @@ class AssembleFeedTests(unittest.TestCase):
             "sourceRef": source_ref,
             "packageVersion": package_version,
         }
-        if package == "luci-app-mosdns":
-            language_name = "luci-i18n-mosdns-zh-cn-fixture.apk"
+        support = json.loads((assemble_feed.ROOT / "metadata/mainstream-support.json").read_text())
+        language_meta = support.get("packages", {}).get(package, {}).get("languagePackage")
+        if package == "luci-app-mosdns" or language_meta:
+            if language_meta:
+                language_package = language_meta["name"]
+                language_name = f"{language_package}-{language_meta['version']}.apk"
+            else:
+                language_package = "luci-i18n-mosdns-zh-cn"
+                language_name = "luci-i18n-mosdns-zh-cn-fixture.apk"
             language_bytes = b"fixture-language"
             (source_dir / language_name).write_bytes(language_bytes)
             evidence["languagePackage"] = {
+                "package": language_package,
                 "filename": language_name,
                 "sha256": hashlib.sha256(language_bytes).hexdigest(),
                 "compiledLmoVerified": True,

@@ -174,19 +174,33 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
                 else source_lock_data.get("packages", {}).get(package_name, {})
             )
             language_copy = None
-            if package_name == "luci-app-mosdns":
+            language_meta = data["packages"][package_name].get("languagePackage")
+            if package_name == "luci-app-mosdns" or language_meta:
                 language = evidence.get("languagePackage")
                 if not isinstance(language, dict):
-                    errors.append(f"{release}/{arch}: luci-app-mosdns lacks verified languagePackage evidence")
+                    errors.append(f"{release}/{arch}: {package_name} lacks verified languagePackage evidence")
                     continue
                 language_name = language.get("filename")
-                if (
-                    not isinstance(language_name, str)
-                    or not language_name.startswith("luci-i18n-mosdns-zh-cn-")
-                    or Path(language_name).name != language_name
-                    or not language_name.endswith(".apk")
-                ):
-                    errors.append(f"{release}/{arch}: invalid mosdns languagePackage filename")
+                if language_meta:
+                    expected_language = language_meta.get("name")
+                    expected_language_version = language_meta.get("version")
+                    valid_name = (
+                        isinstance(language_name, str)
+                        and isinstance(expected_language, str)
+                        and Path(language_name).name == language_name
+                        and language_name == f"{expected_language}-{expected_language_version}.apk"
+                        and language.get("package") == expected_language
+                    )
+                else:
+                    expected_language = "luci-i18n-mosdns-zh-cn"
+                    valid_name = (
+                        isinstance(language_name, str)
+                        and language_name.startswith(f"{expected_language}-")
+                        and Path(language_name).name == language_name
+                        and language_name.endswith(".apk")
+                    )
+                if not valid_name:
+                    errors.append(f"{release}/{arch}: invalid {package_name} languagePackage filename or identity")
                     continue
                 language_artifact = source_dir / language_name
                 if not language_artifact.is_file():
@@ -196,7 +210,7 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
                     language.get("sha256") != hashlib.sha256(language_artifact.read_bytes()).hexdigest()
                     or language.get("compiledLmoVerified") is not True
                 ):
-                    errors.append(f"{release}/{arch}: mosdns languagePackage digest or LMO verification mismatch")
+                    errors.append(f"{release}/{arch}: {package_name} languagePackage digest or LMO verification mismatch")
                     continue
                 language_copy = (language_artifact, output / release / arch / language_name)
             elif evidence.get("languagePackage") is not None:

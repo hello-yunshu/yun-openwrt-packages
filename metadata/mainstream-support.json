@@ -348,6 +348,210 @@
       ],
       "license": "GPL-3.0-or-later",
       "qualificationState": "pending-current-source-build"
+    },
+    "system-addon": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/system-addon",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "GPLv3",
+      "luciZhHans": true,
+      "qualificationState": "pending-current-source-build"
+    },
+    "flowcone": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/FlowCone/openwrt/flowcone",
+      "sourceRoot": "apps/FlowCone",
+      "sourceRootVariable": "FLOWCONE_SRC_DIR",
+      "rustToolchain": true,
+      "packageArch": "x86_64",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "GPL-3.0-or-later",
+      "qualificationState": "pending-current-source-build"
+    },
+    "nat6": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/FlowCone/openwrt/nat6",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "GPL-3.0-or-later",
+      "qualificationState": "pending-current-source-build"
+    },
+    "luci-app-flowcone": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/FlowCone/openwrt/luci-app-flowcone",
+      "versionSource": "luci-findrev",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "GPL-3.0-or-later",
+      "languagePackage": {
+        "name": "luci-i18n-flowcone-zh-cn",
+        "version": "26.348.30763~1552e1e"
+      },
+      "qualificationState": "pending-current-source-build"
+    },
+    "bandix": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/openwrt-bandix/openwrt-bandix",
+      "packageArch": "x86_64",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "Apache-2.0",
+      "qualificationState": "pending-current-source-build"
+    },
+    "luci-app-bandix": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/luci-app-bandix/luci-app-bandix",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "Apache-2.0",
+      "languagePackage": {
+        "name": "luci-i18n-bandix-zh-cn",
+        "version": "26.300.26350~285881d-r5"
+      },
+      "qualificationState": "pending-current-source-build"
+    },
+    "vc100": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/openwrt-vc100/vc100",
+      "packageArch": "x86_64",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "Proprietary",
+      "qualificationState": "pending-current-source-build"
+    },
+    "luci-app-vc100": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/openwrt-vc100/luci-app-vc100",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "MIT",
+      "languagePackage": {
+        "name": "luci-i18n-vc100-zh-cn",
+        "version": "0.1.0.8"
+      },
+      "qualificationState": "pending-current-source-build"
+    },
+    "luci-app-arpbind": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/luci-app-arpbind",
+      "versionSource": "luci-findrev",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "Apache-2.0",
+      "languagePackage": {
+        "name": "luci-i18n-arpbind-zh-cn",
+        "version": "26.300.26350~285881d"
+      },
+      "qualificationState": "pending-current-source-build"
+    },
+    "luci-app-ramfree": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/luci-app-ramfree",
+      "versionSource": "luci-findrev",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "Apache-2.0",
+      "languagePackage": {
+        "name": "luci-i18n-ramfree-zh-cn",
+        "version": "26.300.26350~285881d"
+      },
+      "qualificationState": "pending-current-source-build"
+    },
+    "luci-app-aurora-config": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "themes/luci-app-aurora-config",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "Apache-2.0",
+      "languagePackage": {
+        "name": "luci-i18n-aurora-config-zh-cn",
+        "version": "26.300.26350~285881d"
+      },
+      "qualificationState": "pending-current-source-build"
+    },
+    "luci-theme-aurora": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "themes/luci-theme-aurora",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "Apache-2.0",
+      "qualificationState": "pending-current-source-build"
+    },
+    "luci-theme-vantage": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "themes/luci-theme-vantage/luci-theme-vantage",
+      "packageArch": "all",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "GPL-3.0-or-later OFL-1.1",
+      "languagePackage": {
+        "name": "luci-i18n-vantage-theme-zh-cn",
+        "version": "1.4.0-r1"
+      },
+      "qualificationState": "pending-current-source-build"
     }
   },
   "qualificationMatrix": [

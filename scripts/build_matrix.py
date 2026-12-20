@@ -157,6 +157,7 @@ def generate(scope: str = "all-required", packages_filter: set[str] | None = Non
                         f"{package_name}: release-mode local revision requires a numeric "
                         "packageRelease in source-lock.json"
                     )
+                language_package = package.get("languagePackage") or {}
                 rows.append({
                     "package": package_name,
                     "buildMode": (
@@ -175,6 +176,19 @@ def generate(scope: str = "all-required", packages_filter: set[str] | None = Non
                     "expectedPackageVersion": expected_version(source_version, package, release),
                     "kernelModule": bool(package.get("kernelModule")),
                     "kernelVersion": release.get("kernelVersion", ""),
+                    # LuCI recipes without PKG_VERSION derive it from git history.
+                    # The derived value is pinned in source-lock.json and passed
+                    # as a make override so the build does not depend on a .git tree.
+                    "sourceVersionOverride": (
+                        source_version if package.get("versionSource") == "luci-findrev" else ""
+                    ),
+                    "poVersionOverride": language_package.get("version", ""),
+                    "languagePackageName": language_package.get("name", ""),
+                    "languagePackageVersion": language_package.get("version", ""),
+                    "luciLangZhHans": bool(package.get("luciZhHans") or language_package),
+                    "sourceRoot": package.get("sourceRoot", ""),
+                    "sourceRootVariable": package.get("sourceRootVariable", ""),
+                    "rustToolchain": bool(package.get("rustToolchain")),
                     "sdkImage": release.get("sdkImage") or f"ghcr.io/openwrt/sdk:{target['sdkPrefix']}-v{release['version']}",
                     "sdkSwap": bool(release.get("sdkSwap")),
                     "rillSourceCommit": (
