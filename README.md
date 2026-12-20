@@ -23,7 +23,7 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 10 个软件包 · 源锁 `7948e66e` · [构建 50541465601](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50541465601)
+> **已发布** · 10 个软件包 · 源锁 `e244e6e1` · [构建 50575472118](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50575472118)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | 下游 UPnP 映射中继到上游 | 1.3.17 | 24.10 / 25.12 · 7 种架构 |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | 第三方 Clash / Mihomo LuCI 插件 | 0.48.002 | 24.10 / 25.12 · 7 种架构 |
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | 网络性能测试与事务式调优 | 1.1.3 | 24.10 / 25.12 · 6 种架构 |
-| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill 通用运行时 | 1.10.0-r1 | 24.10 / 25.12 · 6 种架构 |
+| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill 通用运行时 | 1.10.0-r2 | 24.10 / 25.12 · 6 种架构 |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill Runtime 软件包管理 | 1.0.0 | 24.10 / 25.12 · 7 种架构 |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS 分流与转发核心 | 5.3.4.1-r15 | 25.12 · 2 种架构 |
 | [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | mosdns 的 LuCI 界面 | 1.7.15.3 | 25.12 · 2 种架构 |
