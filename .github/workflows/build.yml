@@ -1,4 +1,5 @@
 name: Build unified OpenWrt feed candidate
+run-name: Build unified OpenWrt feed candidate (${{ github.event_name }} by ${{ github.event.sender.login }})
 
 on:
   workflow_dispatch:
@@ -22,7 +23,7 @@ on:
         type: string
         default: ''
   repository_dispatch:
-    types: [upstream-release]
+    types: [upstream-release, yun-feed-publish]
   schedule:
     # Every six hours. The refresh job only commits when an upstream release moved.
     - cron: '17 */6 * * *'
@@ -94,18 +95,39 @@ jobs:
       - name: Validate support and immutable source locks
         id: matrix
         env:
-          SCOPE: ${{ inputs.scope || 'all-required' }}
           EVENT_NAME: ${{ github.event_name }}
-          PUBLISH_INPUT: ${{ inputs.publish }}
-          PACKAGES_INPUT: ${{ inputs.packages }}
+          EVENT_ACTION: ${{ github.event.action }}
+          SENDER: ${{ github.event.sender.login }}
+          REF: ${{ github.ref }}
+          INPUT_SCOPE: ${{ inputs.scope }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_PACKAGES: ${{ inputs.packages }}
+          PAYLOAD_SCOPE: ${{ github.event.client_payload.scope }}
+          PAYLOAD_PUBLISH: ${{ github.event.client_payload.publish }}
+          PAYLOAD_PACKAGES: ${{ github.event.client_payload.packages }}
         run: |
           set -euo pipefail
-          echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT_NAME" = workflow_dispatch ] && [ "$PUBLISH_INPUT" != true ]; then
-            echo "publish=false" >> "$GITHUB_OUTPUT"
+          echo "trigger: event_name=$EVENT_NAME event_action=$EVENT_ACTION sender=$SENDER ref=$REF" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT_NAME" = repository_dispatch ] && [ "$EVENT_ACTION" = yun-feed-publish ]; then
+            SCOPE="${PAYLOAD_SCOPE:-available-only}"
+            PACKAGES_INPUT="${PAYLOAD_PACKAGES:-}"
+            case "$PAYLOAD_PUBLISH" in
+              true|TRUE|True) PUBLISH=true ;;
+              *) PUBLISH=false ;;
+            esac
           else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
+            SCOPE="${INPUT_SCOPE:-all-required}"
+            PACKAGES_INPUT="${INPUT_PACKAGES:-}"
+            if [ "$EVENT_NAME" = workflow_dispatch ]; then
+              if [ "$INPUT_PUBLISH" = true ]; then PUBLISH=true; else PUBLISH=false; fi
+            else
+              # schedule and upstream-release keep publishing automatically.
+              PUBLISH=true
+            fi
           fi
+          echo "resolved: scope=$SCOPE publish=$PUBLISH packages=${PACKAGES_INPUT:-<all>}"
+          echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_*.py'
           python3 scripts/validate_mainstream_support.py
           python3 scripts/build_matrix.py --scope "$SCOPE" --packages "$PACKAGES_INPUT" --github-output "$GITHUB_OUTPUT"
