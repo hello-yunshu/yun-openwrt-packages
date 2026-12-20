@@ -7,10 +7,13 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = ROOT / "metadata/mainstream-support.json"
+sys.path.insert(0, str(ROOT / "scripts"))
+from validate_mainstream_support import covers_release
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 SHA1 = re.compile(r"^[0-9a-f]{40}$")
 
@@ -51,10 +54,13 @@ def verify(directory: Path, tag: str, release_id: str, qualification_sha256: str
     support = json.loads(SUPPORT.read_text(encoding="utf-8"))
     expected = set()
     release_formats = {item["version"]: item["packageFormat"] for item in support["releases"]}
+    runtime_package = support["packages"]["rill-runtime"]
     for arch in support["architectures"]:
         if not arch.get("rillRuntimeCandidate"):
             continue
         for release in support["releases"]:
+            if not covers_release(runtime_package, release["version"]):
+                continue
             target = arch["targets"][0]
             expected.add((release["version"], target["target"], target["subtarget"], arch["packageArch"], release_formats[release["version"]]))
     rows = evidence.get("targets", [])
