@@ -64,6 +64,24 @@
       "ref": "f81f421bd4d6eb34643ce43bd99e4b9478a94fdf",
       "state": "locked",
       "packageVersion": "3.2.1"
+    },
+    "kmod-tcp-bbr3": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/tcp-bbr3",
+      "ref": "fbbceb954a7db40968b8d6678843221c3d3f347d",
+      "packageVersion": "1.0.0",
+      "packageRelease": "4",
+      "state": "locked",
+      "track": "pinned"
+    },
+    "vmlinux-btf": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/vmlinux-btf",
+      "ref": "fbbceb954a7db40968b8d6678843221c3d3f347d",
+      "packageVersion": "6.12.122",
+      "packageRelease": "10",
+      "state": "locked",
+      "track": "pinned"
     }
   },
   "rillRuntime": {

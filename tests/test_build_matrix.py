@@ -18,7 +18,7 @@ class BuildMatrixTests(unittest.TestCase):
     def test_matrix_uses_exact_release_format_pairs(self):
         rows = build_matrix.generate("available-only")
         self.assertEqual({(row["openwrtVersion"], row["packageFormat"]) for row in rows}, {
-            ("24.10.8", "ipk"), ("25.12.6", "apk")
+            ("24.10.8", "ipk"), ("25.12.6", "apk"), ("25.12.7", "apk")
         })
 
     def test_full_scope_fails_closed_while_source_locks_are_pending(self):
@@ -43,6 +43,7 @@ class BuildMatrixTests(unittest.TestCase):
             "luci-app-cloudflare-ip", "luci-app-performance-manager-all", "rill-runtime-manager",
             "cloudflare-ip-mark-exec",
             "rill-runtime", "mosdns", "luci-app-mosdns",
+            "kmod-tcp-bbr3", "vmlinux-btf",
         })
         self.assertTrue(all(
             len(row["sourceRef"]) == 40
@@ -56,11 +57,14 @@ class BuildMatrixTests(unittest.TestCase):
             package = support["packages"].get(name, {})
             revision = package.get("localRevision")
             mode = package.get("localRevisionMode", "version")
-            expected_versions[name] = (
-                f"{entry['packageVersion']}.{revision}"
-                if revision
-                else entry["packageVersion"]
-            )
+            if package.get("kernelModule"):
+                expected_versions[name] = f"6.12.122.{entry['packageVersion']}"
+            else:
+                expected_versions[name] = (
+                    f"{entry['packageVersion']}.{revision}"
+                    if revision
+                    else entry["packageVersion"]
+                )
         expected_versions["rill-runtime"] = lock["rillRuntime"]["packageVersion"]
         self.assertEqual({row["package"]: row["expectedPackageVersion"] for row in rows}, expected_versions)
 
@@ -139,8 +143,8 @@ class BuildMatrixTests(unittest.TestCase):
         # 98 = 94 基线 + mosdns/luci-app-mosdns 各 2 个架构（x86_64、
         # aarch64_generic）。这两个包声明了 releaseSeries ["25.12"]，因此
         # 只为 apk 版本生成构建行，不会为 24.10.8 的 ipk 生成。
-        self.assertEqual(len(rows), 102)
-        self.assertEqual(len(build_matrix.index_matrix("available-only")), 14)
+        self.assertEqual(len(rows), 104)
+        self.assertEqual(len(build_matrix.index_matrix("available-only")), 15)
 
     def test_noarch_cfi_and_manager_include_mips(self):
         data = build_matrix.load_matrix()
@@ -187,7 +191,7 @@ class BuildMatrixTests(unittest.TestCase):
             finally:
                 build_matrix.SUPPORT, build_matrix.SOURCE_LOCK = original_support, original_lock
         self.assertEqual({row["sourceRef"] for row in rows}, {"a" * 40})
-        self.assertEqual({row["openwrtVersion"] for row in rows}, {"24.10.8", "25.12.6"})
+        self.assertEqual({row["openwrtVersion"] for row in rows}, {"24.10.8", "25.12.6", "25.12.7"})
 
     def test_undeclared_support_package_is_pending_instead_of_crashing(self):
         support = build_matrix.load_matrix()

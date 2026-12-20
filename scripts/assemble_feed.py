@@ -127,6 +127,7 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
     if unknown:
         raise ValueError(f"unknown package(s) requested: {sorted(unknown)}")
     expected = expected_files(selected)
+    releases_by_version = {release["version"]: release for release in data["releases"]}
     copy_plan: list[tuple[Path, Path]] = []
     errors: list[str] = []
     verified_cells: set[tuple[str, str, str]] = set()
@@ -210,6 +211,12 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
                 expected_version = effective_package_version(
                     str(locked.get("packageVersion")), item
                 )
+                if item.get("kernelModule"):
+                    kernel_version = releases_by_version[release].get("kernelVersion")
+                    if not isinstance(kernel_version, str) or not kernel_version:
+                        errors.append(f"{release}/{arch}: kernel package {package_name} lacks release kernelVersion")
+                        continue
+                    expected_version = f"{kernel_version}.{expected_version}"
                 if expected_version:
                     filename = matches[0].name
                     version_matches = (

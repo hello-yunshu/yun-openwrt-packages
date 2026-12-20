@@ -105,9 +105,11 @@ class QualificationLevelTests(unittest.TestCase):
             if row["status"] == "pending":
                 self.mark_row(row, "build-install-qualified")
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
-        self.assertEqual(pending, [])
+        self.assertEqual(len(pending), 2)
+        self.assertEqual({row["package"] for row in pending}, {"kmod-tcp-bbr3", "vmlinux-btf"})
         self.assertEqual(counts["build-install-qualified"], 101)
-        self.assertEqual(counts["unsupported"], 24)
+        self.assertEqual(counts["unsupported"], 36)
+        self.assertEqual(counts["pending"], 2)
         self.assertTrue(all(
             row["runtimeCheck"] == "not-evaluated-device"
             for row in levels if row["level"] == "build-install-qualified"
@@ -118,9 +120,9 @@ class QualificationLevelTests(unittest.TestCase):
         row = self.supported_row(self.data)
         self.mark_row(row, "build-install-qualified")
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
-        self.assertEqual(len(pending), 100)
+        self.assertEqual(len(pending), 102)
         self.assertEqual(counts["build-install-qualified"], 1)
-        self.assertEqual(counts["pending"], 100)
+        self.assertEqual(counts["pending"], 102)
 
     def test_run_evidence_derives_build_verified_without_claiming_more(self):
         selected = set(self.data["packages"])
@@ -128,12 +130,15 @@ class QualificationLevelTests(unittest.TestCase):
             (row["package"], row["openwrtVersion"], row["packageArch"])
             for row in self.data["qualificationMatrix"]
             if row["status"] == "pending"
+        } | {
+            ("kmod-tcp-bbr3", "25.12.7", "x86_64"),
+            ("vmlinux-btf", "25.12.7", "x86_64"),
         }
         levels, pending, counts = assembler.qualification_summary(self.data, selected, cells)
         self.assertEqual(pending, [])
         self.assertEqual(counts["pending"], 0)
         self.assertEqual(counts["build-verified"], len(cells))
-        self.assertEqual(counts["unsupported"], 24)
+        self.assertEqual(counts["unsupported"], 36)
         self.assertEqual(counts["build-install-qualified"], 0)
         self.assertEqual(counts["device-runtime-qualified"], 1)
 
@@ -150,10 +155,10 @@ class QualificationLevelTests(unittest.TestCase):
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
         new_cells = [row for row in levels if row["package"] == "luci-app-brand-new"]
         self.assertEqual({row["level"] for row in new_cells}, {"pending", "unsupported"})
-        self.assertEqual(len([row for row in new_cells if row["level"] == "unsupported"]), 12)
-        self.assertEqual(counts["pending"], 103)
-        self.assertEqual(counts["unsupported"], 36)
-        self.assertEqual(len([row for row in pending if row["package"] == "luci-app-brand-new"]), 2)
+        self.assertEqual(len([row for row in new_cells if row["level"] == "unsupported"]), 18)
+        self.assertEqual(counts["pending"], 106)
+        self.assertEqual(counts["unsupported"], 54)
+        self.assertEqual(len([row for row in pending if row["package"] == "luci-app-brand-new"]), 3)
 
         verified = {
             (row["package"], row["openwrtVersion"], row["packageArch"])
@@ -161,7 +166,7 @@ class QualificationLevelTests(unittest.TestCase):
         }
         _, still_pending, counts = assembler.qualification_summary(self.data, selected, verified)
         self.assertEqual(still_pending, [])
-        self.assertEqual(counts["build-verified"], 103)
+        self.assertEqual(counts["build-verified"], 106)
         self.assertEqual(counts["pending"], 0)
 
     def test_local_revision_accepts_positive_integers(self):

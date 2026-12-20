@@ -272,11 +272,12 @@ def _resolve_version_value(value: str, variables: dict[str, str],
 
 def _resolve_pkg_version(makefile: str,
                          read_version_file: Callable[[], tuple[str, str] | None],
-                         read_include: Callable[[str], str | None] | None) -> VersionResolution:
+                         read_include: Callable[[str], str | None] | None,
+                         extra_variables: dict[str, str] | None = None) -> VersionResolution:
     attempted = ["inline PKG_VERSION"]
     include_texts = _load_include_texts(makefile, read_include, attempted)
     texts = [makefile] + [text for _, text in include_texts]
-    variables: dict[str, str] = {}
+    variables: dict[str, str] = dict(extra_variables or {})
     pkg_versions: list[str] = []
     for text in texts:
         for name, value in _assignment_pairs(text):
@@ -324,14 +325,42 @@ def _resolve_pkg_version(makefile: str,
 def resolve_pkg_version(makefile: str,
                         read_version_file: Callable[[], tuple[str, str] | None],
                         read_include: Callable[[str], str | None] | None = None,
-                        context: str = "") -> VersionResolution:
+                        context: str = "",
+                        extra_variables: dict[str, str] | None = None) -> VersionResolution:
     """Resolve a package version from the Makefile and local version inputs."""
     try:
-        return _resolve_pkg_version(makefile, read_version_file, read_include)
+        return _resolve_pkg_version(makefile, read_version_file, read_include, extra_variables)
     except VersionResolutionError as error:
         if context:
             raise VersionResolutionError(f"{context}: {error}") from error
         raise
+
+
+def sdk_linux_version(sdk_root: Path) -> str:
+    """Read the kernel version baked into the OpenWrt SDK tree."""
+    sdk_root = Path(sdk_root)
+    for release_file in sorted((sdk_root / "build_dir").glob("target-*/linux-*/linux-*/include/config/kernel.release")):
+        text = release_file.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    generic = sdk_root / "target/linux/generic"
+    patchver = None
+    for target_mk in sorted((sdk_root / "target/linux").glob("*/Makefile")):
+        match = re.search(r"^KERNEL_PATCHVER\s*:?=\s*(\S+)", target_mk.read_text(encoding="utf-8"), re.M)
+        if match:
+            patchver = match.group(1)
+            break
+    candidates = [generic / f"kernel-{patchver}"] if patchver else sorted(generic.glob("kernel-*"))
+    found = []
+    for path in candidates:
+        if not path.is_file():
+            continue
+        match = re.search(r"^LINUX_VERSION-([0-9.]+)\s*=\s*\.(\d+)", path.read_text(encoding="utf-8"), re.M)
+        if match:
+            found.append(f"{match.group(1)}.{match.group(2)}")
+    if not found:
+        raise VersionResolutionError(f"cannot determine LINUX_VERSION from SDK {sdk_root}")
+    return max(found, key=lambda item: tuple(int(part) for part in item.split(".") if part.isdigit()))
 
 
 def staged_source_version(source_tree: Path, path: str, sdk_root: Path | None,
@@ -363,8 +392,15 @@ def staged_source_version(source_tree: Path, path: str, sdk_root: Path | None,
                     return filename, candidate.read_text(encoding="utf-8")
         return None
 
+    extra_variables: dict[str, str] = {}
+    if sdk_root is not None:
+        try:
+            extra_variables["LINUX_VERSION"] = sdk_linux_version(Path(sdk_root))
+        except VersionResolutionError:
+            pass
     resolution = resolve_pkg_version(
-        makefile, read_version_file, read_include, context=context
+        makefile, read_version_file, read_include, context=context,
+        extra_variables=extra_variables,
     )
     if sdk_package is not None:
         sdk_package = Path(sdk_package)

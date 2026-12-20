@@ -16,6 +16,11 @@ on:
         required: true
         type: boolean
         default: false
+      packages:
+        description: Optional comma-separated package names for a targeted verification run.
+        required: false
+        type: string
+        default: ''
   repository_dispatch:
     types: [upstream-release]
   schedule:
@@ -92,6 +97,7 @@ jobs:
           SCOPE: ${{ inputs.scope || 'all-required' }}
           EVENT_NAME: ${{ github.event_name }}
           PUBLISH_INPUT: ${{ inputs.publish }}
+          PACKAGES_INPUT: ${{ inputs.packages }}
         run: |
           set -euo pipefail
           echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
@@ -102,7 +108,7 @@ jobs:
           fi
           python3 -m unittest discover -s tests -p 'test_*.py'
           python3 scripts/validate_mainstream_support.py
-          python3 scripts/build_matrix.py --scope "$SCOPE" --github-output "$GITHUB_OUTPUT"
+          python3 scripts/build_matrix.py --scope "$SCOPE" --packages "$PACKAGES_INPUT" --github-output "$GITHUB_OUTPUT"
 
   build-package:
     name: ${{ matrix.package }} / ${{ matrix.openwrtVersion }} / ${{ matrix.packageArch }}
@@ -113,7 +119,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/openwrt/sdk:${{ matrix.sdkTag }}
+      image: ${{ matrix.sdkImage }}
       options: --user root
     defaults:
       run:
@@ -124,6 +130,31 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit_sha }}
           persist-credentials: false
+
+      # Some brand-new OpenWrt point releases do not have an SDK container
+      # image yet (for example 25.12.7). Reuse the previous image as the host
+      # environment and unpack the official SDK tarball into /builder instead.
+      - name: Prepare OpenWrt SDK ${{ matrix.openwrtVersion }}
+        if: ${{ matrix.sdkSwap }}
+        env:
+          OPENWRT_VERSION: ${{ matrix.openwrtVersion }}
+          OPENWRT_TARGET: ${{ matrix.target }}
+          OPENWRT_SUBTARGET: ${{ matrix.subtarget }}
+        run: |
+          set -euo pipefail
+          command -v zstd >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq --no-install-recommends zstd; }
+          if ! command -v pahole >/dev/null 2>&1 || ! command -v llvm-objcopy >/dev/null 2>&1; then
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends dwarves llvm
+          fi
+          base_url="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}/"
+          tarball="$(curl -fsSL --retry 3 "$base_url" | grep -oE 'openwrt-sdk-[^"]+\.tar\.zst' | head -n1)"
+          test -n "$tarball"
+          curl -fsSL --retry 3 -o /tmp/openwrt-sdk.tar.zst "${base_url}${tarball}"
+          rm -rf /builder
+          mkdir -p /builder
+          tar --zstd -xf /tmp/openwrt-sdk.tar.zst -C /builder --strip-components=1
+          rm -f /tmp/openwrt-sdk.tar.zst
+          test -f /builder/include/kernel-version.mk
 
       # Incremental build: one cache entry per immutable build cell. The key is
       # bound to the exact upstream source commit (sourceRef), the Rill source
@@ -486,6 +517,7 @@ jobs:
           SDK_TAG: ${{ matrix.sdkTag }}
           SOURCE_REF: ${{ matrix.sourceRef }}
           EXPECTED_PACKAGE_VERSION: ${{ matrix.expectedPackageVersion }}
+          KERNEL_MODULE: ${{ matrix.kernelModule }}
         run: |
           set -euo pipefail
           test -n "$EXPECTED_PACKAGE_VERSION"
@@ -497,7 +529,11 @@ jobs:
           else
             package_pattern="${PKG_NAME}-${EXPECTED_PACKAGE_VERSION}"'*.apk'
           fi
-          mapfile -t packages < <(find bin/packages -type f -name "$package_pattern" -print | sort)
+          if [ "$KERNEL_MODULE" = "true" ]; then
+            mapfile -t packages < <(find bin/packages bin/targets -type f -name "$package_pattern" -print | sort)
+          else
+            mapfile -t packages < <(find bin/packages -type f -name "$package_pattern" -print | sort)
+          fi
           test "${#packages[@]}" -eq 1
           if [ -n "$EXPECTED_PACKAGE_VERSION" ]; then
             package_file=$(basename "${packages[0]}")
@@ -699,7 +735,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.index_matrix) }}
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/openwrt/sdk:${{ matrix.sdkTag }}
+      image: ${{ matrix.sdkImage }}
       options: --user root
     defaults:
       run:
@@ -837,7 +873,10 @@ jobs:
           import json, shutil
           from pathlib import Path
           meta = json.loads(Path('metadata/mainstream-support.json').read_text())
-          apk_releases = sorted(r['version'] for r in meta['releases'] if r.get('packageFormat') == 'apk')
+          apk_releases = sorted(
+              r['version'] for r in meta['releases']
+              if r.get('packageFormat') == 'apk' and r.get('mirrorToRoot', True)
+          )
           if not apk_releases:
               raise SystemExit('no apk release is declared in metadata/mainstream-support.json')
           latest = apk_releases[-1]

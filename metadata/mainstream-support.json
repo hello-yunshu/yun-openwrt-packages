@@ -24,7 +24,19 @@
       "packageFormat": "apk",
       "packageManager": "apk",
       "supportState": "current-stable-at-verification",
-      "lifecycle": "stable"
+      "lifecycle": "stable",
+      "kernelVersion": "6.12.112"
+    },
+    {
+      "version": "25.12.7",
+      "packageFormat": "apk",
+      "packageManager": "apk",
+      "supportState": "current-stable-at-verification",
+      "lifecycle": "stable",
+      "kernelVersion": "6.12.122",
+      "sdkImage": "ghcr.io/openwrt/sdk:x86_64-v25.12.6",
+      "sdkSwap": true,
+      "mirrorToRoot": false
     }
   ],
   "architectures": [
@@ -136,7 +148,11 @@
         "mipsel_24kc"
       ],
       "rillRuntime": "optional",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "releaseVersions": [
+        "24.10.8",
+        "25.12.6"
+      ]
     },
     "rill-runtime-manager": {
       "repository": "https://github.com/hello-yunshu/rill-openwrt-packages.git",
@@ -152,7 +168,11 @@
         "mipsel_24kc"
       ],
       "rillRuntime": "manager-only",
-      "qualificationState": "pending"
+      "qualificationState": "pending",
+      "releaseVersions": [
+        "24.10.8",
+        "25.12.6"
+      ]
     },
     "luci-app-performance-manager-all": {
       "repository": "https://github.com/hello-yunshu/luci-app-performance-manager.git",
@@ -170,7 +190,11 @@
       "qualificationState": "pending-current-source-build",
       "excludedArchitectures": {
         "mipsel_24kc": "No qualified Rill Runtime target is available yet."
-      }
+      },
+      "releaseVersions": [
+        "24.10.8",
+        "25.12.6"
+      ]
     },
     "luci-app-nginx-manager": {
       "repository": "https://github.com/hello-yunshu/luci-app-nginx-manager.git",
@@ -185,7 +209,11 @@
         "arm_cortex-a7_neon-vfpv4",
         "mipsel_24kc"
       ],
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "releaseVersions": [
+        "24.10.8",
+        "25.12.6"
+      ]
     },
     "luci-app-upnp-nat-relay": {
       "repository": "https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git",
@@ -200,7 +228,11 @@
         "arm_cortex-a7_neon-vfpv4",
         "mipsel_24kc"
       ],
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "releaseVersions": [
+        "24.10.8",
+        "25.12.6"
+      ]
     },
     "luci-app-openclash": {
       "repository": "https://github.com/vernesong/OpenClash.git",
@@ -215,7 +247,11 @@
         "arm_cortex-a7_neon-vfpv4",
         "mipsel_24kc"
       ],
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "releaseVersions": [
+        "24.10.8",
+        "25.12.6"
+      ]
     },
     "rill-runtime": {
       "packageArch": "architecture-specific",
@@ -231,7 +267,11 @@
       "qualificationState": "pending-new-stable-qualification",
       "excludedArchitectures": {
         "mipsel_24kc": "Rustup does not provide the target triple; source-built Rust std remains unqualified."
-      }
+      },
+      "releaseVersions": [
+        "24.10.8",
+        "25.12.6"
+      ]
     },
     "mosdns": {
       "repository": "https://github.com/sbwml/luci-app-mosdns.git",
@@ -246,7 +286,10 @@
       ],
       "localRevision": "1",
       "localRevisionMode": "release",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "releaseVersions": [
+        "25.12.6"
+      ]
     },
     "luci-app-mosdns": {
       "repository": "https://github.com/sbwml/luci-app-mosdns.git",
@@ -260,7 +303,10 @@
         "25.12"
       ],
       "localRevision": "3",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "releaseVersions": [
+        "25.12.6"
+      ]
     },
     "cloudflare-ip-mark-exec": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
@@ -270,6 +316,37 @@
         "x86_64",
         "aarch64_cortex-a53"
       ],
+      "qualificationState": "pending-current-source-build",
+      "releaseVersions": [
+        "24.10.8",
+        "25.12.6"
+      ]
+    },
+    "kmod-tcp-bbr3": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/tcp-bbr3",
+      "packageArch": "x86_64",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "kernelModule": true,
+      "license": "Dual BSD/GPL",
+      "qualificationState": "pending-current-source-build"
+    },
+    "vmlinux-btf": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/vmlinux-btf",
+      "packageArch": "x86_64",
+      "architectures": [
+        "x86_64"
+      ],
+      "releaseVersions": [
+        "25.12.7"
+      ],
+      "license": "GPL-3.0-or-later",
       "qualificationState": "pending-current-source-build"
     }
   },
