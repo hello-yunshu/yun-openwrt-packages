@@ -515,6 +515,9 @@ jobs:
           fi
           make defconfig </dev/null
           make package/feeds/luci/luci-base/host/compile V=s -j"$(nproc)" </dev/null
+          # luci.mk minifies CSS through csstidy/host when building LuCI apps;
+          # with NO_DEPS=1 the per-package compile no longer pulls it in.
+          make package/feeds/luci/csstidy/host/compile V=s -j"$(nproc)" </dev/null
           # Go 包的 PKG_BUILD_DEPENDS:=golang/host 只在全局 `make package/compile`
           # 解析依赖图时才被满足；单独 `make package/<name>/compile` 不会去编 host
           # 工具链，结果是 golang-build.sh 报 "go: command not found"（Error 127）。
@@ -573,7 +576,12 @@ jobs:
             test -d "/tmp/pkg-src/$SOURCE_ROOT"
             make_args+=("${SOURCE_ROOT_VARIABLE}=/tmp/pkg-src/${SOURCE_ROOT}")
           fi
-          make "package/${PKG_NAME}/compile" "${make_args[@]}" V=s -j"$(nproc)" </dev/null
+          # NO_DEPS=1: the SDK already ships the cross toolchain and kernel
+          # build tree; compiling runtime DEPENDS (iproute2, openssl-util,
+          # nftables, ...) only drags in kernel/linux and the 641 MB
+          # linux-firmware tarball. Host build deps (po2lmo, csstidy) are
+          # prepared explicitly above.
+          make "package/${PKG_NAME}/compile" "${make_args[@]}" NO_DEPS=1 V=s -j"$(nproc)" </dev/null
       - name: Verify restored artifact identity
         if: ${{ steps.pkg-cache.outputs.cache-hit == 'true' }}
         env:
