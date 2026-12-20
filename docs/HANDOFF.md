@@ -2,7 +2,9 @@
 
 ## 分支与提交
 
-- 本批分支：`feat/absorb-openwrt-add-second-batch`（基于 `origin/main`，当前 head 见推送后 `git rev-parse HEAD`，代码/文档提交见下文）。
+- 本批分支：`feat/absorb-openwrt-add-second-batch`（基于 `origin/main`）。
+  - 代码/工作流提交（含全部 13 配方、`NO_DEPS=1` 与 i18n 校验改动）：`4a40676b9ef4db00c8270269f76b6e768c3fcd4e`。
+  - 本 HANDOFF 文档随后以独立 commit 提交，分支最新 head 以 `git rev-parse HEAD` / PR 页面为准。
 - 第一批 PR：`hello-yunshu/yun-openwrt-packages#12`（已合并，merge commit `45e8ed5edf2cdac40d812753ad379cd03fd9ee5f`，包含 25.12.7 内核包 `kmod-tcp-bbr3`、`vmlinux-btf` 与第一批流水线）。
 - 本批 PR：由本地有权限 agent 基于 `feat/absorb-openwrt-add-second-batch` 创建/合并；分支内容为 13 配方 / 20 包的第二批吸纳与 `NO_DEPS=1` 构建修复。
 - YunWrt PR：`hello-yunshu/YunWrt#1`（分支 `fix/25.12.7-self-maintained-feed`，head `622e71daa800afc50be68ba91a765b97d95f6754`，OPEN，尚未合并）。
@@ -69,3 +71,17 @@
 5. 触发/重跑 YunWrt 构建并验证自有 feed 安装与 `YunWrt-25.12.7.sha256sum`。
 
 约束：不发布 Release、不打 tag。
+
+## 本地验证结果（临时测试密钥，非发布）
+
+- 15 个配方 / 22 个包全部用 25.12.7 SDK 编译并签名成功，无失败包；临时 EC 测试密钥仅用于本地，不提交。
+- 本地 feed：`/tmp/local-feed/25.12.7/x86_64/packages.adb`（sha256 `426a64219becd735f6660e6094efcf7357488a3ee425fb09c6afc30a6353d701`），含 22 个包；另有 25.12.6 自有 feed 的本地镜像用于验证构建。
+- 完整 YunWrt 构建：`BUILD_RC=0`，`openwrt_version=25.12.7`、`kernel_version=6.12.122~4ccadfe0a10b67abfe7925d582844108-r1`；build-log `feed_index_sha256` 与本地 `packages.adb` 一致。
+- 构建日志确认 19 个包由自有 feed 安装（`Installing <包名> (<版本>)`），与本地 feed 访问日志的 19 次 APK 下载一致：`kmod-tcp-bbr3`、`vmlinux-btf`、`system-addon`、`flowcone`、`nat6`、`luci-app-flowcone`、`bandix`、`luci-app-bandix`、`luci-app-arpbind`、`luci-app-ramfree`、`luci-app-aurora-config`、`luci-theme-aurora`、`luci-theme-vantage`，以及 6 个 `luci-i18n-*-zh-cn` 侧包。
+- 差异说明：`vc100`、`luci-app-vc100`、`luci-i18n-vc100-zh-cn` 已产出并在 25.12.7/x86_64 feed 中，但当前 YunWrt profile 的 `PACKAGES` 列表未引用它们（`upstream/yaof` 与 `overlay/` 中无 `vc100` 引用），因此构建 manifest 为 19 个 OpenWrt-Add 包；feed 侧 22 个包齐全。
+- 产物与校验（已复制到 YunWrt 工作区 `build/artifact/`，build-log 在 `build-log/20261220T140723Z-cc48e9c.json`）：
+  - `9af02e33b7c6b26630923717e31d2f2e9a3ce3e61b127f52f8530faddefca6b7  YunWrt-x86-64-25.12.7-2026-12-20-ext4-combined-efi.img.gz`
+  - `d7ee37cc9909670f3947a8d2feb40ddb973788ac3b5cbeb7c553307d1d0cd3c0  YunWrt-x86-64-25.12.7-2026-12-20-squashfs-combined-efi.img.gz`
+  - `002266909d070e95b312f14af9555f17521c18e19c41a503542335e187e49ac6  YunWrt-x86-64-25.12.7-2026-12-20-ext4-combined-efi.vhdx.gz`
+  - `sha256sum -c YunWrt-25.12.7.sha256sum` 三项全部 OK。
+- 本地环境备注：沙箱无法直连 Docker Hub，`vc100` 通过镜像拉取后按 `upstream.json` 的 sha256/大小校验预置 SDK `dl` 缓存（CI 直连 Docker Hub）；沙箱对官方/Pages 大文件下载偶发截断，已用本地镜像与重试规避，不属于包构建失败。
