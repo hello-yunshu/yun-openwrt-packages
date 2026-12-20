@@ -73,12 +73,15 @@ class FakeUpstream:
 
 
 class MatchingLockUpstream:
-    """Fake upstream whose answers reproduce the current lock exactly."""
+    """Fake upstream whose answers reproduce a pre-refreshed lock exactly."""
 
-    def __init__(self, lock):
+    def __init__(self, lock, support):
         self.packages = lock["packages"]
-        self.rill = lock["rillRuntime"]
+        self.support = support
+        self.rill = lock.get("rillRuntime")
         self.stable_tag = "v1.0.0"
+        self.head_sha = "a" * 40
+        self.path_commits = {}
 
     def releases(self, slug):
         if slug == update_source_lock.RILL_SLUG:
@@ -94,6 +97,12 @@ class MatchingLockUpstream:
             if entry["repository"] == repository:
                 return entry["ref"]
         raise AssertionError(f"unexpected repository: {repository}")
+
+    def head(self, repository):
+        return "master", self.head_sha
+
+    def path_commit(self, repository, ref, path):
+        return self.path_commits[path]
 
     def read_version(self, repository, commit, path):
         for entry in self.packages.values():
@@ -123,7 +132,8 @@ class MatchingLockUpstream:
         }
 
 
-def apply_update(lock, upstream, support_packages=None, support_path=None):
+def apply_update(lock, upstream, support_packages=None, support_path=None,
+                 support_releases=None):
     kwargs = {
         "release_api": upstream.releases,
         "tag_resolver": upstream.resolve,
@@ -134,6 +144,12 @@ def apply_update(lock, upstream, support_packages=None, support_path=None):
         kwargs["support_packages"] = support_packages
     if support_path is not None:
         kwargs["support_path"] = support_path
+    if support_releases is not None:
+        kwargs["support_releases"] = support_releases
+    if hasattr(upstream, "head"):
+        kwargs["head_resolver"] = upstream.head
+    if hasattr(upstream, "path_commit"):
+        kwargs["path_commit_resolver"] = upstream.path_commit
     return update_source_lock.update(lock, **kwargs)
 
 
@@ -227,10 +243,186 @@ class UpdateSourceLockTests(unittest.TestCase):
         self.assertEqual(manager["packageVersion"], upstream.manager_version)
 
     def test_no_changes_when_lock_matches_upstream(self):
-        lock = json.loads(update_source_lock.DEFAULT_LOCK.read_text(encoding="utf-8"))
-        upstream = MatchingLockUpstream(lock)
-        changes = apply_update(lock, upstream)
+        lock = {
+            "schemaVersion": 1,
+            "packages": {
+                "luci-app-nginx-manager": {
+                    "repository": "https://github.com/hello-yunshu/luci-app-nginx-manager.git",
+                    "path": ".",
+                    "ref": "a" * 40,
+                    "packageVersion": "1.8.14",
+                    "state": "locked",
+                    "track": "release",
+                    "tracking": "auto",
+                },
+                "head-package": {
+                    "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+                    "path": "apps/head-package",
+                    "ref": "b" * 40,
+                    "packageVersion": "1.0.0",
+                    "packageRelease": "2",
+                    "state": "locked",
+                    "track": "head",
+                    "tracking": "auto",
+                    "trackBranch": "master",
+                },
+            },
+        }
+        support = {
+            "luci-app-nginx-manager": {
+                "repository": "https://github.com/hello-yunshu/luci-app-nginx-manager.git",
+                "path": ".",
+            },
+            "head-package": {
+                "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+                "path": "apps/head-package",
+                "track": "head",
+            },
+        }
+        upstream = MatchingLockUpstream(lock, support)
+        upstream.path_commits["apps/head-package"] = update_source_lock.CommitInfo(
+            sha="b" * 40, timestamp=1765000000
+        )
+        changes = apply_update(lock, upstream, support_packages=support)
         self.assertEqual(changes, [])
+
+    def test_head_track_follows_default_branch_path_commit(self):
+        class HeadUpstream(FakeUpstream):
+            def head(self, repository):
+                return "master", "c" * 40
+
+            def path_commit(self, repository, ref, path):
+                self.resolved_paths.append((repository, ref, path))
+                return update_source_lock.CommitInfo(
+                    sha="d" * 40, timestamp=1765000000
+                )
+
+        upstream = HeadUpstream()
+        upstream.resolved_paths = []
+        lock = {
+            "schemaVersion": 1,
+            "packages": {
+                "flowcone": {
+                    "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+                    "path": "apps/FlowCone/openwrt/flowcone",
+                    "ref": "e" * 40,
+                    "packageVersion": "0.2.9",
+                    "packageRelease": "1",
+                    "state": "locked",
+                    "track": "head",
+                    "tracking": "auto",
+                    "trackBranch": "master",
+                }
+            },
+        }
+        support = {
+            "flowcone": {
+                "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+                "path": "apps/FlowCone/openwrt/flowcone",
+                "sourceRoot": "apps/FlowCone",
+                "track": "head",
+            }
+        }
+        changes = apply_update(lock, upstream, support_packages=support)
+        entry = lock["packages"]["flowcone"]
+        self.assertEqual(entry["ref"], "d" * 40)
+        self.assertEqual(entry["track"], "head")
+        self.assertEqual(entry["tracking"], "auto")
+        self.assertEqual(entry["trackBranch"], "master")
+        self.assertEqual(entry["trackPath"], "apps/FlowCone")
+        self.assertEqual(entry["packageVersion"], upstream.standard_version)
+        self.assertEqual(upstream.resolved_paths, [(
+            "https://github.com/QiuSimons/OpenWrt-Add.git",
+            "c" * 40,
+            "apps/FlowCone",
+        )])
+        self.assertTrue(changes)
+
+    def test_luci_findrev_and_language_package_versions_follow_commit(self):
+        class FindrevUpstream(FakeUpstream):
+            def head(self, repository):
+                return "master", "c" * 40
+
+            def path_commit(self, repository, ref, path):
+                return update_source_lock.CommitInfo(
+                    sha="1552e1e" + "0" * 33, timestamp=1765000000
+                )
+
+            def read_version(self, repository, commit, path):
+                return update_source_lock.VersionResolution(
+                    version="unused", release="5"
+                )
+
+        upstream = FindrevUpstream()
+        lock = {
+            "schemaVersion": 1,
+            "packages": {
+                "luci-app-findrev": {
+                    "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+                    "path": "apps/luci-app-findrev",
+                    "ref": "e" * 40,
+                    "packageVersion": "old",
+                    "state": "locked",
+                    "track": "head",
+                    "tracking": "auto",
+                }
+            },
+        }
+        support = {
+            "luci-app-findrev": {
+                "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+                "path": "apps/luci-app-findrev",
+                "versionSource": "luci-findrev",
+                "languagePackage": {
+                    "name": "luci-i18n-findrev-zh-cn",
+                    "version": "old",
+                    "versionSource": "luci-findrev-release",
+                },
+                "track": "head",
+            }
+        }
+        apply_update(lock, upstream, support_packages=support)
+        entry = lock["packages"]["luci-app-findrev"]
+        expected = update_source_lock.findrev_from_commit(
+            "1552e1e" + "0" * 33, 1765000000
+        )
+        self.assertEqual(entry["packageVersion"], expected)
+        self.assertEqual(entry["languagePackageVersion"], expected + "-r5")
+
+    def test_source_lock_declares_tracking_mode_for_every_package(self):
+        lock = json.loads(update_source_lock.DEFAULT_LOCK.read_text(encoding="utf-8"))
+        support = json.loads(update_source_lock.DEFAULT_SUPPORT.read_text(encoding="utf-8"))
+        for name, entry in lock["packages"].items():
+            self.assertIn(entry.get("track"), update_source_lock.TRACKS, name)
+            self.assertEqual(
+                entry.get("tracking"),
+                update_source_lock.tracking_mode(entry["track"]),
+                name,
+            )
+            metadata = support["packages"][name]
+            if "QiuSimons/OpenWrt-Add" in metadata.get("repository", ""):
+                self.assertEqual(entry["track"], "head", name)
+                self.assertEqual(entry["tracking"], "auto", name)
+                self.assertEqual(entry["trackBranch"], "master", name)
+            if "languagePackage" in metadata:
+                self.assertIn("versionSource", metadata["languagePackage"], name)
+                self.assertEqual(
+                    entry.get("languagePackageVersion"),
+                    metadata["languagePackage"]["version"],
+                    name,
+                )
+        self.assertEqual(lock["rillRuntime"]["track"], "rill-release")
+        self.assertEqual(lock["rillRuntime"]["tracking"], "auto")
+
+    def test_vmlinux_btf_resolves_linux_version_from_support_release(self):
+        self.assertEqual(
+            update_source_lock.kernel_extra_variables(
+                {"releaseVersions": ["25.12.7"]},
+                [{"version": "25.12.6", "kernelVersion": "6.12.112"},
+                 {"version": "25.12.7", "kernelVersion": "6.12.122"}],
+            ),
+            {"LINUX_VERSION": "6.12.122"},
+        )
 
     def test_rejects_qualification_manifest_with_mismatched_release_tag(self):
         upstream = FakeUpstream()
@@ -321,6 +513,8 @@ class UpdateSourceLockTests(unittest.TestCase):
                     "ref": "1" * 40,
                     "packageVersion": "1.30.7",
                     "state": "locked",
+                    "track": "pinned",
+                    "tracking": "frozen",
                 }
             },
         }

@@ -158,6 +158,13 @@ def generate(scope: str = "all-required", packages_filter: set[str] | None = Non
                         "packageRelease in source-lock.json"
                     )
                 language_package = package.get("languagePackage") or {}
+                # The lock carries the version derived from the immutable
+                # source commit (luci findrev / PKG_RELEASE rules); fall back
+                # to the support metadata declaration for older locks.
+                language_version = (
+                    source_lock.get("languagePackageVersion")
+                    or language_package.get("version", "")
+                )
                 rows.append({
                     "package": package_name,
                     "buildMode": (
@@ -182,9 +189,9 @@ def generate(scope: str = "all-required", packages_filter: set[str] | None = Non
                     "sourceVersionOverride": (
                         source_version if package.get("versionSource") == "luci-findrev" else ""
                     ),
-                    "poVersionOverride": language_package.get("version", ""),
+                    "poVersionOverride": language_version,
                     "languagePackageName": language_package.get("name", ""),
-                    "languagePackageVersion": language_package.get("version", ""),
+                    "languagePackageVersion": language_version,
                     "luciLangZhHans": bool(package.get("luciZhHans") or language_package),
                     "sourceRoot": package.get("sourceRoot", ""),
                     "sourceRootVariable": package.get("sourceRootVariable", ""),

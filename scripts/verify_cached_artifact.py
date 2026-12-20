@@ -89,10 +89,15 @@ def verify(
             )
     language = evidence.get("languagePackage")
     language_meta = None
+    locked = {}
     support = Path(__file__).resolve().parents[1] / "metadata/mainstream-support.json"
     if support.is_file():
         data = json.loads(support.read_text(encoding="utf-8"))
         language_meta = data.get("packages", {}).get(package, {}).get("languagePackage")
+    lock_path = Path(__file__).resolve().parents[1] / "metadata/source-lock.json"
+    if lock_path.is_file():
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        locked = lock.get("packages", {}).get(package, {})
     if package == "luci-app-mosdns" or language_meta:
         if not isinstance(language, dict):
             raise ValueError(f"{source_dir}: missing verified languagePackage evidence")
@@ -101,7 +106,10 @@ def verify(
             raise ValueError(f"{source_dir}: invalid languagePackage filename")
         if language_meta:
             expected_name = language_meta.get("name")
-            expected_version = language_meta.get("version")
+            expected_version = (
+                locked.get("languagePackageVersion")
+                or language_meta.get("version")
+            )
             if (
                 language.get("package") != expected_name
                 or filename != f"{expected_name}-{expected_version}.apk"
