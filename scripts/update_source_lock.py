@@ -1,22 +1,35 @@
 #!/usr/bin/env python3
-"""Refresh metadata/source-lock.json from the newest stable upstream releases.
+"""Refresh metadata/source-lock.json from the newest upstream source state.
 
 The feed build consumes immutable commit SHAs and release identities from
 metadata/source-lock.json.  The authoritative package set comes from
 metadata/mainstream-support.json; each support package must already have a lock
-entry (repository, path, and optionally track) or the refresh fails closed.  The
-script resolves each "release"-tracked package to its newest non-draft,
-non-prerelease GitHub Release, pins the tag to its commit, and reads the package
-version from its Makefile or repository-root VERSION at that commit.
-"rill-release" packages follow the
-qualified Rill Runtime commit, "pinned" packages are left untouched, and Rill
-Runtime itself is validated from the immutable qualification manifest published
-with its release.  Nothing is written unless --write is supplied.
+entry (repository, path, and optionally track) or the refresh fails closed.
+Every track mode is explicit in the lock:
+
+* ``release``: follow the newest non-draft, non-prerelease GitHub Release and
+  pin the tag to its commit.
+* ``head``: follow the default branch of an upstream without per-package
+  releases (for example QiuSimons/OpenWrt-Add).  The lock records the latest
+  commit touching the package path (or ``sourceRoot``) on that branch, so an
+  unrelated upstream commit does not republish the feed.
+* ``rill-release``: follow the qualified Rill Runtime commit; Rill Runtime
+  itself is validated from the immutable qualification manifest published with
+  its release.
+* ``pinned``: frozen on purpose; no upstream call is made.
+
+The package version is read from its Makefile or repository-root VERSION at the
+resolved commit.  LuCI recipes without an explicit PKG_VERSION derive their
+version with the same ``findrev`` timestamp/hash format as luci.mk; the derived
+language-package version is stored in the lock and mirrored into the support
+metadata so the scheduled run can rebuild without manual edits.  Nothing is
+written unless --write is supplied.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import posixpath
@@ -26,6 +39,7 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Callable, NamedTuple
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LOCK = ROOT / "metadata/source-lock.json"
@@ -52,7 +66,17 @@ SYSTEM_INCLUDE_MARKERS = (
 DEFAULT_SUPPORT = ROOT / "metadata/mainstream-support.json"
 
 RILL_RUNTIME = "rill-runtime"
-TRACKS = ("release", "rill-release", "pinned")
+TRACKS = ("release", "head", "rill-release", "pinned")
+
+
+class CommitInfo(NamedTuple):
+    sha: str
+    timestamp: int
+
+
+def tracking_mode(track: str) -> str:
+    """Return the human-visible tracking policy for a track name."""
+    return "frozen" if track == "pinned" else "auto"
 
 
 def run_command(args: list[str], cwd: Path | None = None) -> str:
@@ -139,6 +163,89 @@ def resolve_tag_commit(repository: str, tag: str, runner=run_command) -> str:
     if not commit or not SHA1.fullmatch(commit):
         raise ValueError(f"cannot resolve a 40-character commit for {repository} tag {tag}")
     return commit
+
+
+def resolve_default_branch_head(repository: str, runner=run_command) -> tuple[str, str]:
+    """Return (default branch name, head commit) for an upstream repository."""
+    output = runner(["git", "ls-remote", "--symref", repository, "HEAD"])
+    branch = None
+    commit = None
+    for line in output.splitlines():
+        if line.startswith("ref: "):
+            fields = line.split()
+            if (len(fields) >= 3 and fields[1].startswith("refs/heads/")
+                    and fields[2] == "HEAD"):
+                branch = fields[1][len("refs/heads/"):]
+            continue
+        fields = line.split()
+        if len(fields) == 2 and fields[1] == "HEAD" and SHA1.fullmatch(fields[0]):
+            commit = fields[0]
+    if not branch or not commit:
+        raise ValueError(f"cannot resolve the default branch head of {repository}")
+    return branch, commit
+
+
+def _parse_commit_timestamp(value: object) -> int:
+    if not isinstance(value, str) or not value:
+        raise ValueError("upstream commit has no committer timestamp")
+    try:
+        moment = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise ValueError(f"invalid upstream commit timestamp: {value!r}") from error
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=dt.timezone.utc)
+    return int(moment.timestamp())
+
+
+def resolve_path_commit(repository: str, ref: str, path: str,
+                        runner=run_command) -> CommitInfo:
+    """Return the latest commit on ``ref`` that touched ``path``.
+
+    GitHub's commits API filters by path and returns the newest matching commit
+    reachable from ``ref``.  Using that commit as the lock ref means unrelated
+    commits on the default branch do not force a rebuild or a Pages redeploy.
+    """
+    if not SHA1.fullmatch(ref):
+        raise ValueError(f"invalid immutable commit for {repository}: {ref}")
+    slug = slug_from_repository(repository)
+    clean_path = (path or "").strip("/")
+    if clean_path in ("", "."):
+        output = runner(["gh", "api", f"repos/{slug}/commits/{ref}"])
+        payload = json.loads(output)
+        if not isinstance(payload, dict):
+            raise ValueError(f"unexpected GitHub commit response for {slug}@{ref}")
+        commit = payload
+    else:
+        query = quote(clean_path, safe="/")
+        output = runner([
+            "gh", "api",
+            f"repos/{slug}/commits?path={query}&sha={ref}&per_page=1",
+        ])
+        payload = json.loads(output)
+        if not isinstance(payload, list) or not payload:
+            raise ValueError(
+                f"no commit touches path {path!r} in {repository} at {ref}"
+            )
+        commit = payload[0]
+    sha = commit.get("sha")
+    if not isinstance(sha, str) or not SHA1.fullmatch(sha):
+        raise ValueError(f"cannot resolve a path commit for {repository} path {path}")
+    details = commit.get("commit") if isinstance(commit, dict) else None
+    committer = details.get("committer") if isinstance(details, dict) else None
+    date = committer.get("date") if isinstance(committer, dict) else None
+    return CommitInfo(sha=sha, timestamp=_parse_commit_timestamp(date))
+
+
+def findrev_from_commit(sha: str, timestamp: int) -> str:
+    """Format a commit timestamp/short hash the way luci.mk ``findrev`` does."""
+    if not SHA1.fullmatch(sha):
+        raise ValueError(f"invalid commit for findrev: {sha!r}")
+    seconds = int(timestamp)
+    moment = dt.datetime.fromtimestamp(seconds, tz=dt.timezone.utc)
+    return (
+        f"{moment:%y}.{moment.timetuple().tm_yday:03d}."
+        f"{seconds % 86400:05d}~{sha[:7]}"
+    )
 
 
 class VersionResolutionError(ValueError):
@@ -273,7 +380,8 @@ def _resolve_version_value(value: str, variables: dict[str, str],
 def _resolve_pkg_version(makefile: str,
                          read_version_file: Callable[[], tuple[str, str] | None],
                          read_include: Callable[[str], str | None] | None,
-                         extra_variables: dict[str, str] | None = None) -> VersionResolution:
+                         extra_variables: dict[str, str] | None = None,
+                         fallback_version: str | None = None) -> VersionResolution:
     attempted = ["inline PKG_VERSION"]
     include_texts = _load_include_texts(makefile, read_include, attempted)
     texts = [makefile] + [text for _, text in include_texts]
@@ -301,6 +409,14 @@ def _resolve_pkg_version(makefile: str,
         raw = extra_variables["PKG_SRC_VERSION"]
         explicit = False
         attempted.append("PKG_SRC_VERSION override")
+    elif fallback_version is not None:
+        # luci.mk derives the version of recipes without PKG_VERSION from the
+        # last commit touching the recipe directory.  The refresh resolves that
+        # commit deterministically so an automatic head refresh can supply the
+        # derived version without a .git directory.
+        raw = fallback_version
+        explicit = True
+        attempted.append("luci findrev")
     elif "PKG_SOURCE_VERSION" in variables:
         raw = variables["PKG_SOURCE_VERSION"]
         explicit = False
@@ -334,10 +450,14 @@ def resolve_pkg_version(makefile: str,
                         read_version_file: Callable[[], tuple[str, str] | None],
                         read_include: Callable[[str], str | None] | None = None,
                         context: str = "",
-                        extra_variables: dict[str, str] | None = None) -> VersionResolution:
+                        extra_variables: dict[str, str] | None = None,
+                        fallback_version: str | None = None) -> VersionResolution:
     """Resolve a package version from the Makefile and local version inputs."""
     try:
-        return _resolve_pkg_version(makefile, read_version_file, read_include, extra_variables)
+        return _resolve_pkg_version(
+            makefile, read_version_file, read_include, extra_variables,
+            fallback_version,
+        )
     except VersionResolutionError as error:
         if context:
             raise VersionResolutionError(f"{context}: {error}") from error
@@ -453,7 +573,9 @@ def _read_git_file(runner, commit: str, path: str, directory: Path,
 
 
 def read_makefile_resolution(repository: str, commit: str, path: str,
-                             runner=run_command) -> VersionResolution:
+                             runner=run_command,
+                             extra_variables: dict[str, str] | None = None,
+                             fallback_version: str | None = None) -> VersionResolution:
     """Read version and release inputs from the same immutable upstream commit."""
     if not SHA1.fullmatch(commit):
         raise ValueError(f"invalid immutable commit for {repository}: {commit}")
@@ -497,7 +619,8 @@ def read_makefile_resolution(repository: str, commit: str, path: str,
             return None
 
         return resolve_pkg_version(
-            makefile_text, read_version_file, read_include, context=context
+            makefile_text, read_version_file, read_include, context=context,
+            extra_variables=extra_variables, fallback_version=fallback_version,
         )
 
 
@@ -574,39 +697,62 @@ def _declared_source(metadata: dict, entry: dict | None) -> tuple[str | None, st
 
 
 def _package_identity(entry: dict) -> dict:
-    keys = ["repository", "path", "ref", "packageVersion", "state"]
+    keys = [
+        "repository", "path", "ref", "packageVersion", "state",
+        "track", "tracking", "trackBranch", "trackPath",
+        "languagePackageVersion",
+    ]
     if entry.get("packageRelease") is not None:
         keys.insert(4, "packageRelease")
     return {key: entry.get(key) for key in keys}
 
 
+OPTIONAL_PACKAGE_FIELDS = (
+    "packageRelease", "trackBranch", "trackPath", "languagePackageVersion",
+)
+
+
 def _apply_package(packages: dict, name: str, repository: str, path: str, ref: str,
                    version: str, changes: list[str], *, release: str | None = None,
-                   release_mode: bool = False) -> None:
+                   release_mode: bool = False, track: str = "release",
+                   track_branch: str | None = None, track_path: str | None = None,
+                   language_package_version: str | None = None) -> None:
     desired = {
         "repository": repository,
         "path": path,
         "ref": ref,
         "packageVersion": version,
         "state": "locked",
+        "track": track,
+        "tracking": tracking_mode(track),
     }
-    if release_mode:
-        if release is None:
-            raise VersionResolutionError(
-                f"{name}: cannot resolve numeric PKG_RELEASE required by release mode"
-            )
-        desired["packageRelease"] = release
+    if release_mode and release is None:
+        raise VersionResolutionError(
+            f"{name}: cannot resolve numeric PKG_RELEASE required by release mode"
+        )
     existing = packages.get(name)
+    keep_release = release_mode or (
+        isinstance(existing, dict) and existing.get("packageRelease") is not None
+    )
+    if release is not None and keep_release:
+        desired["packageRelease"] = release
+    if track_branch:
+        desired["trackBranch"] = track_branch
+    if track_path and track_path != path:
+        desired["trackPath"] = track_path
+    if language_package_version is not None:
+        desired["languagePackageVersion"] = language_package_version
     if existing is None:
         packages[name] = desired
         changes.append(f"{name}: unset -> {ref}")
         return
-    if _package_identity(existing) == desired:
+    if _package_identity(existing) == _package_identity(desired):
         return
     old_ref = existing.get("ref")
     old_version = existing.get("packageVersion")
-    if not release_mode:
-        existing.pop("packageRelease", None)
+    for optional in OPTIONAL_PACKAGE_FIELDS:
+        if optional not in desired:
+            existing.pop(optional, None)
     existing.update(desired)
     if old_ref != ref:
         changes.append(f"{name}: {old_ref or 'unset'} -> {ref}")
@@ -620,10 +766,79 @@ def _rill_identity(entry: dict) -> dict:
     keys = (
         "repository", "packageCommit", "releaseTag", "releaseId",
         "qualificationSha256", "sha256SumsSha256", "state",
-        "packageVersion", "channel",
+        "packageVersion", "channel", "track", "tracking",
         "qualificationRunId", "qualificationRunAttempt",
     )
     return {key: entry.get(key) for key in keys}
+
+
+def _release_covers(metadata: dict, release_version: str) -> bool:
+    versions = metadata.get("releaseVersions")
+    if isinstance(versions, list):
+        return release_version in versions
+    series = metadata.get("releaseSeries")
+    if isinstance(series, list):
+        return ".".join(release_version.split(".")[:2]) in series
+    return True
+
+
+def kernel_extra_variables(metadata: dict, releases: list[dict]) -> dict[str, str]:
+    """Supply SDK-derived kernel variables used by some recipes' PKG_VERSION.
+
+    vmlinux-btf sets PKG_VERSION:=$(LINUX_VERSION); the support metadata
+    already records the kernel version of every OpenWrt release, so the
+    refresh can resolve it without downloading an SDK.
+    """
+    kernels = []
+    for release in releases:
+        if not isinstance(release, dict):
+            continue
+        version = release.get("version")
+        kernel = release.get("kernelVersion")
+        if (isinstance(version, str) and isinstance(kernel, str) and kernel
+                and _release_covers(metadata, version)):
+            kernels.append(kernel)
+    unique = sorted(set(kernels))
+    if len(unique) == 1:
+        return {"LINUX_VERSION": unique[0]}
+    return {}
+
+
+def _resolve_language_package_version(
+    metadata: dict, *, version: str, release: str | None,
+    repository: str, ref: str, path: str,
+    commit_info: CommitInfo | None,
+    path_commit_resolver: Callable[[str, str, str], CommitInfo],
+) -> str | None:
+    language = metadata.get("languagePackage")
+    if not isinstance(language, dict):
+        return None
+    source = language.get("versionSource")
+    if source is None:
+        declared = language.get("version")
+        return declared if isinstance(declared, str) and declared else None
+    if source in ("luci-findrev", "luci-findrev-release"):
+        info = commit_info or path_commit_resolver(repository, ref, path)
+        findrev = findrev_from_commit(info.sha, info.timestamp)
+        if source == "luci-findrev":
+            return findrev
+        if not isinstance(release, str) or not re.fullmatch(r"[0-9]+", release):
+            raise VersionResolutionError(
+                f"language package {language.get('name')} requires numeric PKG_RELEASE"
+            )
+        return f"{findrev}-r{release}"
+    if source in ("package-version-dot-release", "package-version-release"):
+        if not isinstance(release, str) or not re.fullmatch(r"[0-9]+", release):
+            raise VersionResolutionError(
+                f"language package {language.get('name')} requires numeric PKG_RELEASE"
+            )
+        if source == "package-version-dot-release":
+            return f"{version}.{release}"
+        return f"{version}-r{release}"
+    raise VersionResolutionError(
+        f"unsupported languagePackage versionSource for "
+        f"{language.get('name')}: {source!r}"
+    )
 
 
 def _read_package_version(version_reader, name: str, repository: str, ref: str,
@@ -644,7 +859,9 @@ def _read_package_version(version_reader, name: str, repository: str, ref: str,
 
 def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
            rill_downloader=None, support_packages=None,
-           support_path: Path = DEFAULT_SUPPORT) -> list[str]:
+           support_path: Path = DEFAULT_SUPPORT, head_resolver=None,
+           path_commit_resolver=None,
+           support_releases: list[dict] | None = None) -> list[str]:
     """Resolve the newest upstream state and update lock in place.
 
     The feed package set comes from metadata/mainstream-support.json; the lock
@@ -655,15 +872,28 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
     """
     release_api = release_api or fetch_releases
     tag_resolver = tag_resolver or resolve_tag_commit
+    head_resolver = head_resolver or resolve_default_branch_head
+    path_commit_resolver = path_commit_resolver or resolve_path_commit
+    default_version_reader = version_reader is None
     version_reader = version_reader or read_makefile_resolution
     rill_downloader = rill_downloader or download_rill_evidence
 
+    support_doc = None
     if support_packages is None:
-        support = load_support_packages(support_path)
+        support_doc = json.loads(Path(support_path).read_text(encoding="utf-8"))
+        support = support_doc.get("packages")
+        if not isinstance(support, dict) or not support:
+            raise ValueError("mainstream support matrix does not declare any packages")
     elif isinstance(support_packages, dict):
         support = support_packages
     else:
         support = {name: {} for name in support_packages}
+    if support_releases is not None:
+        releases = support_releases
+    elif isinstance(support_doc, dict):
+        releases = support_doc.get("releases") or []
+    else:
+        releases = []
 
     packages = lock.setdefault("packages", {})
     previous_rill = lock.get("rillRuntime") or {}
@@ -719,6 +949,8 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
             "reason": f"Stable {rill_tag} release verified automatically from its immutable qualification manifest.",
             "packageVersion": package_version,
             "channel": "stable",
+            "track": "rill-release",
+            "tracking": "auto",
         }
         if previous_rill.get("packageCommit") == package_commit:
             # An unchanged commit keeps the run identity that produced it; a
@@ -728,39 +960,81 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
                     desired_rill[key] = previous_rill[key]
 
     resolved = []
+    pinned_entries = []
     for name, metadata in support.items():
         if name == RILL_RUNTIME:
             continue
         entry = packages.get(name) or {}
         repository, path = _declared_source(metadata, entry)
         # The lock entry wins when it declares a track; the support matrix is
-        # the next authority (it declares "pinned" for packages whose version
-        # is dictated per release series), and only then infer from the repo.
+        # the next authority (it declares "pinned" for frozen packages), and
+        # only then infer from the repo.
         track = entry.get("track") or metadata.get("track") or _default_track(metadata, repository)
         if track not in TRACKS:
             raise ValueError(f"package {name} uses unsupported track: {track!r}")
         if track == "pinned":
             print(f"[source-lock] {name}: pinned track, not refreshed", file=sys.stderr)
+            if isinstance(entry, dict) and entry:
+                pinned_entries.append((name, entry))
             continue
         if not isinstance(repository, str) or not repository or not isinstance(path, str) or not path:
             raise ValueError(
                 f"package {name} must declare repository and path in the support matrix or source lock"
             )
         release_mode = metadata.get("localRevisionMode") == "release"
-        if track == "rill-release":
+        track_path = path
+        track_branch = None
+        commit_info = None
+        if track == "head":
+            branch, head_sha = head_resolver(repository)
+            if not isinstance(head_sha, str) or not SHA1.fullmatch(head_sha):
+                raise ValueError(f"{name}: default branch head of {repository} is not a commit")
+            track_branch = branch
+            track_path = str(
+                metadata.get("trackPath") or metadata.get("sourceRoot") or path
+            ).strip("/") or "."
+            commit_info = path_commit_resolver(repository, head_sha, track_path)
+            if not SHA1.fullmatch(commit_info.sha):
+                raise ValueError(f"{name}: path commit for {track_path} is not a commit")
+            ref = commit_info.sha
+        elif track == "rill-release":
             if package_commit is None:
                 raise ValueError(
                     f"package {name} requires track 'rill-release' but the "
                     "support matrix has no rill-runtime"
                 )
             ref = package_commit
-            resolved_version = _read_package_version(version_reader, name, repository, ref, path)
         else:
             release_info = select_latest_stable(release_api(slug_from_repository(repository)))
             tag = release_info["tag_name"]
             ref = tag_resolver(repository, tag)
             if not isinstance(ref, str) or not SHA1.fullmatch(ref):
                 raise ValueError(f"{name} tag {tag} did not resolve to an immutable commit")
+
+        findrev = None
+        if metadata.get("versionSource") == "luci-findrev":
+            info = commit_info or path_commit_resolver(repository, ref, path)
+            findrev = findrev_from_commit(info.sha, info.timestamp)
+        extra_variables = kernel_extra_variables(metadata, releases) or None
+        if default_version_reader:
+            print(
+                f"[source-lock] resolving {name}: repository={repository} "
+                f"ref={ref} path={path}",
+                file=sys.stderr,
+            )
+            try:
+                resolved_version = version_reader(
+                    repository, ref, path,
+                    extra_variables=extra_variables,
+                    fallback_version=findrev,
+                )
+            except VersionResolutionError as error:
+                raise VersionResolutionError(f"package={name}: {error}") from error
+            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                raise VersionResolutionError(
+                    f"package={name} repository={repository} ref={ref} path={path}: {error}"
+                ) from error
+        else:
             resolved_version = _read_package_version(version_reader, name, repository, ref, path)
         if isinstance(resolved_version, VersionResolution):
             version = resolved_version.version
@@ -770,7 +1044,25 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
             # Injectable test readers may return only a version string. An
             # existing immutable release remains valid only for that same ref.
             package_release = entry.get("packageRelease") if entry.get("ref") == ref else None
-        resolved.append((name, repository, path, ref, version, package_release, release_mode))
+        if findrev is not None:
+            # luci.mk recipes without PKG_VERSION are versioned solely by the
+            # derived findrev; the Makefile read still supplies PKG_RELEASE.
+            version = findrev
+
+        language_version = None
+        if metadata.get("languagePackage"):
+            language_path = path
+            language_info = commit_info if track_path == language_path else None
+            language_version = _resolve_language_package_version(
+                metadata, version=version, release=package_release,
+                repository=repository, ref=ref, path=language_path,
+                commit_info=language_info,
+                path_commit_resolver=path_commit_resolver,
+            )
+        resolved.append((
+            name, repository, path, ref, version, package_release, release_mode,
+            track, track_branch, track_path, language_version,
+        ))
 
     # Apply only after every upstream identity has been resolved successfully.
     changes: list[str] = []
@@ -778,10 +1070,18 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
         old_tag = previous_rill.get("releaseTag")
         changes.append(f"rill-runtime: {old_tag or 'unset'} -> {desired_rill['releaseTag']}")
         lock["rillRuntime"] = desired_rill
-    for name, repository, path, ref, version, package_release, release_mode in resolved:
+    for name, entry in pinned_entries:
+        desired_track = {"track": "pinned", "tracking": "frozen"}
+        if any(entry.get(key) != value for key, value in desired_track.items()):
+            entry.update(desired_track)
+            changes.append(f"{name}: source metadata updated")
+    for (name, repository, path, ref, version, package_release, release_mode,
+         track, track_branch, track_path, language_version) in resolved:
         _apply_package(
             packages, name, repository, path, ref, version, changes,
-            release=package_release, release_mode=release_mode,
+            release=package_release, release_mode=release_mode, track=track,
+            track_branch=track_branch, track_path=track_path,
+            language_package_version=language_version,
         )
     return changes
 
@@ -834,9 +1134,48 @@ def check_runtime_consumers(lock: dict, runner=run_command) -> None:
             check_runtime_compatibility(name, runtime["packageVersion"], json.loads(raw))
 
 
+def sync_support_language_versions(lock: dict,
+                                   support_path: Path = DEFAULT_SUPPORT) -> list[str]:
+    """Mirror derived language-package versions into the support metadata.
+
+    The lock is the source of truth for the exact derived version; the support
+    matrix carries the human-readable declaration.  Keeping both in sync means
+    a scheduled refresh can commit a single self-consistent change set without
+    anyone editing metadata by hand.
+    """
+    path = Path(support_path)
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    packages = data.get("packages")
+    if not isinstance(packages, dict):
+        return []
+    changes: list[str] = []
+    for name, metadata in packages.items():
+        if not isinstance(metadata, dict):
+            continue
+        language = metadata.get("languagePackage")
+        entry = lock.get("packages", {}).get(name)
+        if not isinstance(language, dict) or not isinstance(entry, dict):
+            continue
+        derived = entry.get("languagePackageVersion")
+        if isinstance(derived, str) and derived and language.get("version") != derived:
+            old = language.get("version")
+            language["version"] = derived
+            changes.append(f"{name}: languagePackage.version {old} -> {derived}")
+    if changes:
+        path.write_text(
+            json.dumps(data, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    return changes
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lock", type=Path, default=DEFAULT_LOCK, help="source lock path")
+    parser.add_argument("--support", type=Path, default=DEFAULT_SUPPORT,
+                        help="mainstream support metadata path")
     parser.add_argument("--write", action="store_true", help="write the refreshed lock in place")
     parser.add_argument("--source-tree", type=Path, help="read the version from an already checked out source tree")
     parser.add_argument("--package-path", help="path to the package recipe within --source-tree")
@@ -865,12 +1204,21 @@ def main(argv: list[str] | None = None) -> int:
             or args.sdk_package is not None or args.package_name is not None):
         parser.error("--package-path, --sdk-root, --sdk-package and --package-name require --source-tree")
     lock = json.loads(args.lock.read_text(encoding="utf-8"))
-    changes = update(lock)
+    changes = update(lock, support_path=args.support)
     if any(change.split(":", 1)[0] in {*RILL_CONSUMERS, "rill-runtime"} for change in changes):
         check_runtime_consumers(lock)
+    support_changes: list[str] = []
     if args.write:
-        args.lock.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"changed": bool(changes), "changes": changes}))
+        support_changes = sync_support_language_versions(lock, args.support)
+        args.lock.write_text(
+            json.dumps(lock, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    print(json.dumps({
+        "changed": bool(changes or support_changes),
+        "changes": changes,
+        "supportChanges": support_changes,
+    }))
     return 0
 
 

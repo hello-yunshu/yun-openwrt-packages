@@ -172,7 +172,8 @@
       "releaseVersions": [
         "24.10.8",
         "25.12.6"
-      ]
+      ],
+      "track": "rill-release"
     },
     "luci-app-performance-manager-all": {
       "repository": "https://github.com/hello-yunshu/luci-app-performance-manager.git",
@@ -334,7 +335,8 @@
       ],
       "kernelModule": true,
       "license": "Dual BSD/GPL",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "vmlinux-btf": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -347,7 +349,8 @@
         "25.12.7"
       ],
       "license": "GPL-3.0-or-later",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "system-addon": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -361,7 +364,8 @@
       ],
       "license": "GPLv3",
       "luciZhHans": true,
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "flowcone": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -377,7 +381,8 @@
         "25.12.7"
       ],
       "license": "GPL-3.0-or-later",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "nat6": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -390,7 +395,8 @@
         "25.12.7"
       ],
       "license": "GPL-3.0-or-later",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "luci-app-flowcone": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -406,9 +412,11 @@
       "license": "GPL-3.0-or-later",
       "languagePackage": {
         "name": "luci-i18n-flowcone-zh-cn",
-        "version": "26.348.30763~1552e1e"
+        "version": "26.348.30763~1552e1e",
+        "versionSource": "luci-findrev"
       },
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "bandix": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -421,7 +429,8 @@
         "25.12.7"
       ],
       "license": "Apache-2.0",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "luci-app-bandix": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -436,9 +445,11 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-bandix-zh-cn",
-        "version": "26.300.26350~285881d-r5"
+        "version": "26.300.26350~285881d-r5",
+        "versionSource": "luci-findrev-release"
       },
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -451,7 +462,8 @@
         "25.12.7"
       ],
       "license": "Proprietary",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "luci-app-vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -466,9 +478,11 @@
       "license": "MIT",
       "languagePackage": {
         "name": "luci-i18n-vc100-zh-cn",
-        "version": "0.1.0.8"
+        "version": "0.1.0.8",
+        "versionSource": "package-version-dot-release"
       },
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "luci-app-arpbind": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -484,9 +498,11 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-arpbind-zh-cn",
-        "version": "26.300.26350~285881d"
+        "version": "26.300.26350~285881d",
+        "versionSource": "luci-findrev"
       },
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "luci-app-ramfree": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -502,9 +518,11 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-ramfree-zh-cn",
-        "version": "26.300.26350~285881d"
+        "version": "26.300.26350~285881d",
+        "versionSource": "luci-findrev"
       },
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "luci-app-aurora-config": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -519,9 +537,11 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-aurora-config-zh-cn",
-        "version": "26.300.26350~285881d"
+        "version": "26.300.26350~285881d",
+        "versionSource": "luci-findrev"
       },
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "luci-theme-aurora": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -534,7 +554,8 @@
         "25.12.7"
       ],
       "license": "Apache-2.0",
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     },
     "luci-theme-vantage": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -549,9 +570,11 @@
       "license": "GPL-3.0-or-later OFL-1.1",
       "languagePackage": {
         "name": "luci-i18n-vantage-theme-zh-cn",
-        "version": "1.4.0-r1"
+        "version": "1.4.0-r1",
+        "versionSource": "package-version-release"
       },
-      "qualificationState": "pending-current-source-build"
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
     }
   },
   "qualificationMatrix": [

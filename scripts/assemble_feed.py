@@ -183,7 +183,10 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
                 language_name = language.get("filename")
                 if language_meta:
                     expected_language = language_meta.get("name")
-                    expected_language_version = language_meta.get("version")
+                    expected_language_version = (
+                        locked.get("languagePackageVersion")
+                        or language_meta.get("version")
+                    )
                     valid_name = (
                         isinstance(language_name, str)
                         and isinstance(expected_language, str)

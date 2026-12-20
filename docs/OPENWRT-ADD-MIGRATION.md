@@ -187,7 +187,7 @@ YunWrt x86_64 构建实际从 OpenWrt-Add 取 22 个包（15 个配方 + 7 个�
 
 ## 5. 自维护成本与跟版策略
 
-- 配方层：`metadata/mainstream-support.json` + `metadata/source-lock.json` 逐包登记；source-lock 固定上游 commit（pinned），不复制/改写上游内容，保留 `PKG_VERSION`/`PKG_RELEASE`/`PKG_LICENSE`。
+- 配方层：`metadata/mainstream-support.json` + `metadata/source-lock.json` 逐包登记；source-lock 记录不可变上游 commit，不复制/改写上游内容，保留 `PKG_VERSION`/`PKG_RELEASE`/`PKG_LICENSE`。OpenWrt-Add 类无逐包 Release 的上游默认 `track: head` 自动跟随；仅明确冻结的包使用 `track: pinned`。
 - 构建层：25.12.7 的 ghcr SDK 镜像尚未发布，流水线在 `sdkSwap: true` 时复用 25.12.6 容器环境并解包官方 25.12.7 SDK tarball；kmod 由 SDK 的 `include/kernel.mk` 自动生成 `kernel=6.12.122~...` 依赖。
 - 签名与索引：完全复用现有 `build-package` → `stage-candidate` → `build-indexes`（`apk mkndx --sign` 使用仓库 secret `APK_PRIVATE_KEY` 与 `keys/yun-feed.rsa.pub`），不改变签名密钥与索引流程。
 - 架构范围：第一批仅声明 `x86_64` + `25.12.7`，避免铺开 7 架构矩阵；后续按需扩展 `architectures`/`releaseVersions`。
@@ -203,3 +203,30 @@ YunWrt x86_64 构建实际从 OpenWrt-Add 取 22 个包（15 个配方 + 7 个�
 - `flowcone` 源码不复制，随 OpenWrt-Add pinned commit 的 `apps/FlowCone` 源树构建（`FLOWCONE_SRC_DIR`），构建前安装 Rust stable + `x86_64-unknown-linux-musl` 目标。
 - `vc100` 保留上游 `upstream.json` 镜像摘要校验（本地验证通过镜像拉取预置 SDK `dl` 缓存；CI 直连 Docker Hub）；`bandix` 保留上游 Release 预编译二进制。
 - 工作流：`NO_DEPS=1` 避免编译运行时依赖（否则 `openssl-util`/`iproute2` 会拖入 `kernel/linux` 与 641 MB `linux-firmware`）；显式预置 `luci-base/host` 与 `csstidy/host`；`CONFIG_ALL=n` 关闭 SDK 默认全包选择；LuCI i18n 校验脚本 `scripts/verify_luci_i18n.py` 检查 APK 内 `*.zh-cn.lmo` 的 LMO 索引结构。
+
+## 7. 上游自动跟踪（track 语义与无人值守链路）
+
+### 7.1 `scripts/update_source_lock.py` 的 track 判定
+
+`track` 的取值顺序：`source-lock.json` 条目的 `track` → `mainstream-support.json` 的 `track` → `_default_track()`（Rill 仓库或 `rillRuntime: manager-only` 为 `rill-release`，其余为 `release`）。每种分支的实际行为：
+
+| `track` | 上游信号 | 锁定的 `ref` | 版本来源 | 自动/冻结 |
+| --- | --- | --- | --- | --- |
+| `release` | GitHub 最新非 draft、非 prerelease Release 的 `tag_name` | 该 tag peel 后的 commit | 该 commit 上 Makefile/`VERSION` | 自动 |
+| `head` | 上游默认分支（`git ls-remote --symref <repo> HEAD` 动态解析，当前 OpenWrt-Add 为 `master`） | 默认分支上最后修改该包 `path`（或 `sourceRoot`，如 `flowcone` 用 `apps/FlowCone`）的 commit | 该 commit 上 Makefile；无 `PKG_VERSION` 的 LuCI 包按 `findrev` 规则派生 | 自动 |
+| `rill-release` | Rill Runtime 最新稳定 `vX.Y.Z-rN` Release + 不可变 `qualification.json` | 资质清单声明的 `packageCommit` | 资质清单 `package.version` | 自动 |
+| `pinned` | 不访问上游 | 保持原样 | 保持原样 | 冻结 |
+
+- 每个锁条目都显式写入 `track` 与 `tracking`（`auto` 或 `frozen`），可直接区分自动跟踪与冻结；`rillRuntime` 同样标注。
+- `head` 按“默认分支上最后修改该包路径的 commit”锁定，而不是把仓库 head 原样写入每个包：上游无关包的提交不会导致我们全部重编/重复发布；包路径一旦有新提交，`ref` 自动前移。
+- 无显式 `PKG_VERSION` 的 LuCI 配方（`luci-app-flowcone`、`luci-app-arpbind`、`luci-app-ramfree`）按 `luci.mk` 的 `findrev` 格式 `YY.DDD.SSSSS~<7位sha>` 从该路径 commit 派生版本；i18n 侧包版本按元数据 `languagePackage.versionSource` 自动派生（`luci-findrev` / `luci-findrev-release` / `package-version-dot-release` / `package-version-release`），同时写入 `source-lock.json` 的 `languagePackageVersion` 并同步回 `mainstream-support.json`，无需人工改版本。
+- `vmlinux-btf` 的 `PKG_VERSION:=$(LINUX_VERSION)` 由 `mainstream-support.json` 的 `releases[].kernelVersion` 提供 `LINUX_VERSION` 解析，不需要本地 SDK。
+- OpenWrt-Add 没有逐包 Release（只有一个滚动 `latest-packages` Release 资产包，其 tag 指向旧 commit），因此不适合 `release` 轨道，统一使用 `head`。Rill canonical（`rill-runtime`、`rill-runtime-manager`）跟随 Rill 稳定 Release 的资质 commit，不用 branch head；其余 hello-yunshu/第三方包继续 `release`。
+
+### 7.2 无人值守链路
+
+1. `schedule`（每 6 小时）或 `repository_dispatch: upstream-release` 触发 `build.yml`。
+2. `refresh-locks` 在 `main` 上运行 `update_source_lock.py --write`；有变化时跑单测并提交 `metadata/source-lock.json` + `metadata/mainstream-support.json`，输出 `changed=true`；无变化输出 `changed=false`。
+3. `prepare`：自动触发仅在 `changed=true` 时继续构建、签名并发布；`changed=false` 直接跳过全部构建与 Pages 部署（不重复发布、不重复触发 YunWrt）。手动 `workflow_dispatch` / `yun-feed-publish` 不受此限制。
+4. 构建成功才进入 `stage-candidate` → `build-indexes`（`apk mkndx --sign`，生产 `APK_PRIVATE_KEY`）→ `pages-artifact` → `deploy-pages`；`deploy-pages` 成功后才刷新 README 并 `repository_dispatch` 触发 YunWrt 构建。
+5. 任一构建/索引/签名步骤失败时，`deploy-pages` 被跳过，GitHub Pages 保留上一次可用 feed；`failure-notice` 作业输出 `::error::` 并在 step summary 明确说明未部署、未触发 YunWrt。

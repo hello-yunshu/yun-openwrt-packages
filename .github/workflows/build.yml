@@ -48,6 +48,7 @@ jobs:
       contents: write
     outputs:
       commit_sha: ${{ steps.commit.outputs.commit_sha }}
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -59,21 +60,36 @@ jobs:
         run: |
           set -euo pipefail
           sha=$(git rev-parse HEAD)
+          changed=false
           if [ "$GITHUB_REF" = refs/heads/main ]; then
             python3 scripts/update_source_lock.py --write | tee "$RUNNER_TEMP/update.json"
-            if ! git diff --quiet -- metadata/source-lock.json; then
+            if ! git diff --quiet -- metadata/source-lock.json metadata/mainstream-support.json; then
               python3 -m unittest discover -s tests -p 'test_*.py'
               git config user.name 'github-actions[bot]'
               git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-              git add metadata/source-lock.json
-              git commit -m 'chore(feed): track latest upstream releases'
-              git push origin HEAD:main
+              git add metadata/source-lock.json metadata/mainstream-support.json
+              git commit -m 'chore(feed): track latest upstream sources'
+              for attempt in 1 2 3; do
+                if git push origin HEAD:main; then
+                  break
+                fi
+                if [ "$attempt" -eq 3 ]; then
+                  echo "::error::could not push refreshed source lock to main" >&2
+                  exit 1
+                fi
+                git fetch -q origin main
+                git rebase -q origin/main
+              done
               sha=$(git rev-parse HEAD)
+              changed=true
+            else
+              echo "source lock already current; nothing to commit" >&2
             fi
           else
             echo "source-lock tracking only runs on main; keeping $sha unchanged" >&2
           fi
           echo "commit_sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
   prepare:
     runs-on: ubuntu-latest
@@ -86,6 +102,8 @@ jobs:
       packages: ${{ steps.matrix.outputs.packages }}
       scope: ${{ steps.matrix.outputs.scope }}
       publish: ${{ steps.matrix.outputs.publish }}
+      should_run: ${{ steps.matrix.outputs.should_run }}
+      changed: ${{ needs.refresh-locks.outputs.changed }}
       commit_sha: ${{ needs.refresh-locks.outputs.commit_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -105,29 +123,44 @@ jobs:
           PAYLOAD_SCOPE: ${{ github.event.client_payload.scope }}
           PAYLOAD_PUBLISH: ${{ github.event.client_payload.publish }}
           PAYLOAD_PACKAGES: ${{ github.event.client_payload.packages }}
+          LOCK_CHANGED: ${{ needs.refresh-locks.outputs.changed }}
         run: |
           set -euo pipefail
-          echo "trigger: event_name=$EVENT_NAME event_action=$EVENT_ACTION sender=$SENDER ref=$REF" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "trigger: event_name=$EVENT_NAME event_action=$EVENT_ACTION sender=$SENDER ref=$REF lock_changed=${LOCK_CHANGED:-false}" | tee -a "$GITHUB_STEP_SUMMARY"
+          MANUAL=false
+          SHOULD_RUN=true
           if [ "$EVENT_NAME" = repository_dispatch ] && [ "$EVENT_ACTION" = yun-feed-publish ]; then
+            MANUAL=true
             SCOPE="${PAYLOAD_SCOPE:-available-only}"
             PACKAGES_INPUT="${PAYLOAD_PACKAGES:-}"
             case "$PAYLOAD_PUBLISH" in
               true|TRUE|True) PUBLISH=true ;;
               *) PUBLISH=false ;;
             esac
-          else
+          elif [ "$EVENT_NAME" = workflow_dispatch ]; then
+            MANUAL=true
             SCOPE="${INPUT_SCOPE:-all-required}"
             PACKAGES_INPUT="${INPUT_PACKAGES:-}"
-            if [ "$EVENT_NAME" = workflow_dispatch ]; then
-              if [ "$INPUT_PUBLISH" = true ]; then PUBLISH=true; else PUBLISH=false; fi
-            else
-              # schedule and upstream-release keep publishing automatically.
+            if [ "$INPUT_PUBLISH" = true ]; then PUBLISH=true; else PUBLISH=false; fi
+          else
+            # schedule / upstream-release: only build, sign and deploy when the
+            # refresh job actually moved a lock entry.  No change means no
+            # duplicate Pages publish and no redundant YunWrt dispatch.
+            SCOPE="${INPUT_SCOPE:-all-required}"
+            PACKAGES_INPUT="${INPUT_PACKAGES:-}"
+            if [ "${LOCK_CHANGED:-false}" = true ]; then
               PUBLISH=true
+              SHOULD_RUN=true
+            else
+              PUBLISH=false
+              SHOULD_RUN=false
+              echo "no source-lock change; skipping build and Pages deploy" | tee -a "$GITHUB_STEP_SUMMARY"
             fi
           fi
-          echo "resolved: scope=$SCOPE publish=$PUBLISH packages=${PACKAGES_INPUT:-<all>}"
+          echo "resolved: scope=$SCOPE publish=$PUBLISH should_run=$SHOULD_RUN packages=${PACKAGES_INPUT:-<all>}"
           echo "scope=$SCOPE" >> "$GITHUB_OUTPUT"
           echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "should_run=$SHOULD_RUN" >> "$GITHUB_OUTPUT"
           python3 -m unittest discover -s tests -p 'test_*.py'
           python3 scripts/validate_mainstream_support.py
           python3 scripts/build_matrix.py --scope "$SCOPE" --packages "$PACKAGES_INPUT" --github-output "$GITHUB_OUTPUT"
@@ -135,7 +168,7 @@ jobs:
   build-package:
     name: ${{ matrix.package }} / ${{ matrix.openwrtVersion }} / ${{ matrix.packageArch }}
     needs: prepare
-    if: ${{ needs.prepare.result == 'success' }}
+    if: ${{ needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
@@ -730,7 +763,7 @@ jobs:
   import-rill-runtime:
     name: Import qualified Rill Stable / ${{ matrix.openwrtVersion }} / ${{ matrix.packageArch }}
     needs: prepare
-    if: ${{ needs.prepare.outputs.runtime_count != '0' }}
+    if: ${{ needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && needs.prepare.outputs.runtime_count != '0' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.runtime_matrix) }}
@@ -813,7 +846,8 @@ jobs:
     name: Stage complete candidate for selected scope
     needs: [prepare, build-package, import-rill-runtime]
     if: >-
-      always() && needs.prepare.result == 'success' && needs.build-package.result == 'success' &&
+      always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' &&
+      needs.build-package.result == 'success' &&
       (needs.import-rill-runtime.result == 'success' || needs.import-rill-runtime.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
@@ -955,8 +989,8 @@ jobs:
     name: Assemble downloadable versioned Pages artifact
     needs: [prepare, stage-candidate, build-indexes]
     if: >-
-      always() && needs.prepare.result == 'success' && needs.stage-candidate.result == 'success' &&
-      needs.build-indexes.result == 'success'
+      always() && needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' &&
+      needs.stage-candidate.result == 'success' && needs.build-indexes.result == 'success'
     runs-on: ubuntu-latest
     outputs:
       publishable: ${{ steps.gate.outputs.publishable }}
@@ -1050,7 +1084,7 @@ jobs:
   deploy-pages:
     name: Deploy reviewed complete feed to Pages
     needs: [prepare, pages-artifact]
-    if: ${{ needs.prepare.outputs.publish == 'true' && needs.pages-artifact.outputs.publishable == 'true' }}
+    if: ${{ needs.prepare.result == 'success' && needs.prepare.outputs.should_run == 'true' && needs.prepare.outputs.publish == 'true' && needs.pages-artifact.outputs.publishable == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -1132,3 +1166,29 @@ jobs:
             '{event_type: "feed-updated", client_payload: {feed_commit: $commit, feed_scope: $scope, feed_run_id: $run}}')"
           printf '%s' "${payload}" | gh api -X POST repos/hello-yunshu/YunWrt/dispatches --input -
           echo "已触发 YunWrt 构建（feed ${FEED_COMMIT:-unknown}，scope ${FEED_SCOPE:-unknown}）"
+
+  failure-notice:
+    name: Report failed feed update
+    needs:
+      - prepare
+      - build-package
+      - import-rill-runtime
+      - stage-candidate
+      - build-indexes
+      - pages-artifact
+      - deploy-pages
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Keep last published feed and report the failure
+        run: |
+          set -euo pipefail
+          echo "::error::Feed update failed. GitHub Pages was not deployed, so the last published feed remains live. Check the failed job logs above."
+          {
+            echo "## Feed update failed"
+            echo ""
+            echo "- GitHub Pages was **not** deployed; the previous published feed remains live."
+            echo "- No README refresh or YunWrt dispatch was issued for this failed run."
+            echo "- Fix the failed cell(s), then re-run this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
