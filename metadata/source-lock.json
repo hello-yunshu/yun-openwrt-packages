@@ -97,7 +97,7 @@
     "vmlinux-btf": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/vmlinux-btf",
-      "ref": "c009e2aa01c578cc1821cfe0313c64f77163d1b7",
+      "ref": "8e7da0f29f83373d0b59b7b68bb1edb81ddbf2a6",
       "packageVersion": "6.12.122",
       "packageRelease": "10",
       "state": "locked",
@@ -119,7 +119,7 @@
     "flowcone": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/FlowCone/openwrt/flowcone",
-      "ref": "bf37e2627c008685a077f63604e5aa9c902665b1",
+      "ref": "8e7da0f29f83373d0b59b7b68bb1edb81ddbf2a6",
       "packageVersion": "0.2.9",
       "packageRelease": "1",
       "state": "locked",
