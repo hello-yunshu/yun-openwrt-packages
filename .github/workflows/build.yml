@@ -184,8 +184,10 @@ jobs:
           tarball="$(curl -fsSL --retry 3 "$base_url" | grep -oE 'openwrt-sdk-[^"]+\.tar\.zst' | head -n1)"
           test -n "$tarball"
           curl -fsSL --retry 3 -o /tmp/openwrt-sdk.tar.zst "${base_url}${tarball}"
-          rm -rf /builder
+          # /builder is a mount point in the SDK image, so it cannot be removed;
+          # clear its contents instead before unpacking the replacement SDK.
           mkdir -p /builder
+          find /builder -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
           tar --zstd -xf /tmp/openwrt-sdk.tar.zst -C /builder --strip-components=1
           rm -f /tmp/openwrt-sdk.tar.zst
           test -f /builder/include/kernel-version.mk
