@@ -164,6 +164,18 @@ jobs:
           OPENWRT_SUBTARGET: ${{ matrix.subtarget }}
         run: |
           set -euo pipefail
+          # Debian 11 bullseye-security is retired and its stale index still
+          # references removed pool files (libbpf0_0.3-2+deb11u1 -> 404), which
+          # breaks host tool installs. zstd, dwarves and llvm all live in the
+          # base suite, so drop the retired security source before refreshing.
+          for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do
+            [ -f "$f" ] || continue
+            sed -i -E '/debian-security/ s/^[[:space:]]*deb(-src)?[[:space:]]/#&/' "$f" || true
+          done
+          for f in /etc/apt/sources.list.d/*.sources; do
+            [ -f "$f" ] || continue
+            awk 'BEGIN { RS=""; ORS="\n\n" } $0 !~ /debian-security/ { print }' "$f" > "$f.tmp" && mv "$f.tmp" "$f" || true
+          done
           command -v zstd >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq --no-install-recommends zstd; }
           if ! command -v pahole >/dev/null 2>&1 || ! command -v llvm-objcopy >/dev/null 2>&1; then
             apt-get update -qq && apt-get install -y -qq --no-install-recommends dwarves llvm
