@@ -192,3 +192,14 @@ YunWrt x86_64 构建实际从 OpenWrt-Add 取 22 个包（15 个配方 + 7 个�
 - 签名与索引：完全复用现有 `build-package` → `stage-candidate` → `build-indexes`（`apk mkndx --sign` 使用仓库 secret `APK_PRIVATE_KEY` 与 `keys/yun-feed.rsa.pub`），不改变签名密钥与索引流程。
 - 架构范围：第一批仅声明 `x86_64` + `25.12.7`，避免铺开 7 架构矩阵；后续按需扩展 `architectures`/`releaseVersions`。
 - 风险：上游 25.12.7 容器镜像未就绪需依赖 SDK tarball 交换；`flowcone`/LuCI 无显式版本的配方迁移时需先锁定版本；`bandix` 上游 `PKG_HASH=skip` 需在迁移时补校验或接受上游风险。
+
+## 6. 第二批落地结果（13 配方 / 20 包）
+
+第二批已全部登记进 `metadata/mainstream-support.json` 与 `metadata/source-lock.json`，统一 pinned 到 OpenWrt-Add commit `fbbceb954a7db40968b8d6678843221c3d3f347d`，仅声明 `25.12.7` / `x86_64`：
+
+- 13 个配方：`system-addon`、`flowcone`、`nat6`、`luci-app-flowcone`、`bandix`、`luci-app-bandix`、`vc100`、`luci-app-vc100`、`luci-app-arpbind`、`luci-app-ramfree`、`luci-app-aurora-config`、`luci-theme-aurora`、`luci-theme-vantage`。
+- 7 个 zh-cn i18n 侧包由所属 LuCI 配方同次编译产出，按 `languagePackage` 元数据校验 `.zh-cn.lmo` 后写入同一 feed：`luci-i18n-flowcone-zh-cn`、`luci-i18n-bandix-zh-cn`、`luci-i18n-vc100-zh-cn`、`luci-i18n-arpbind-zh-cn`、`luci-i18n-ramfree-zh-cn`、`luci-i18n-aurora-config-zh-cn`、`luci-i18n-vantage-theme-zh-cn`。
+- 版本：`luci-app-flowcone`、`luci-app-arpbind`、`luci-app-ramfree` 上游无显式 `PKG_VERSION`，其 `luci.mk findrev` 派生值在锁定 commit 上计算后固定（`26.348.30763~1552e1e`、`26.300.26350~285881d`），构建时通过 `PKG_SRC_VERSION`/`PKG_PO_VERSION` 覆盖传入，不改上游 Makefile；其余包沿用上游显式版本。
+- `flowcone` 源码不复制，随 OpenWrt-Add pinned commit 的 `apps/FlowCone` 源树构建（`FLOWCONE_SRC_DIR`），构建前安装 Rust stable + `x86_64-unknown-linux-musl` 目标。
+- `vc100` 保留上游 `upstream.json` 镜像摘要校验（本地验证通过镜像拉取预置 SDK `dl` 缓存；CI 直连 Docker Hub）；`bandix` 保留上游 Release 预编译二进制。
+- 工作流：`NO_DEPS=1` 避免编译运行时依赖（否则 `openssl-util`/`iproute2` 会拖入 `kernel/linux` 与 641 MB `linux-firmware`）；显式预置 `luci-base/host` 与 `csstidy/host`；`CONFIG_ALL=n` 关闭 SDK 默认全包选择；LuCI i18n 校验脚本 `scripts/verify_luci_i18n.py` 检查 APK 内 `*.zh-cn.lmo` 的 LMO 索引结构。
