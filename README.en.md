@@ -23,7 +23,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 25 packages · source lock `01acadc3` · [build 50647213527](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50647213527)
+> **Published** · 25 packages · source lock `0192f659` · [build 50737683980](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50737683980)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 | [luci-app-flowcone](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.348.30763~1552e1e | 24.10 / 25.12 / 25.12 · 1 archs |
 | [bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 archs |
-| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.16.134554 | 24.10 / 25.12 / 25.12 · 1 archs |
+| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.21.043633 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.1.0 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-arpbind](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-ramfree](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 archs |

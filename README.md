@@ -23,7 +23,7 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 25 个软件包 · 源锁 `01acadc3` · [构建 50647213527](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50647213527)
+> **已发布** · 25 个软件包 · 源锁 `0192f659` · [构建 50737683980](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50737683980)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@
 | [luci-app-flowcone](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.348.30763~1552e1e | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 种架构 |
-| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.16.134554 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.21.043633 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.1.0 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-arpbind](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-ramfree](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 种架构 |
