@@ -108,7 +108,7 @@
     "system-addon": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/system-addon",
-      "ref": "c0f3614ef9f2220dbca8a29b4837ae1be9c964cb",
+      "ref": "e314dc0ae67e5cc669169b85bcc42f4613abbec3",
       "packageVersion": "1.0",
       "packageRelease": "1",
       "state": "locked",
@@ -176,8 +176,8 @@
     "vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/vc100",
-      "ref": "2f2f4aeebfb72d52b127123259076a8ac4dc6b97",
-      "packageVersion": "2026.12.16.134554",
+      "ref": "ee5706f50bd91cf69b5a1516f780b79fccdea0b5",
+      "packageVersion": "2026.12.21.043633",
       "packageRelease": "1",
       "state": "locked",
       "track": "head",
@@ -187,14 +187,14 @@
     "luci-app-vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/luci-app-vc100",
-      "ref": "2f2f4aeebfb72d52b127123259076a8ac4dc6b97",
+      "ref": "ee5706f50bd91cf69b5a1516f780b79fccdea0b5",
       "packageVersion": "0.1.0",
-      "packageRelease": "8",
+      "packageRelease": "9",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "0.1.0.8"
+      "languagePackageVersion": "0.1.0.9"
     },
     "luci-app-arpbind": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
