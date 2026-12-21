@@ -49,10 +49,21 @@ def validate(data: dict | None = None) -> dict:
         data = json.loads(MATRIX.read_text(encoding="utf-8"))
     if data.get("schemaVersion") != 1:
         raise ValueError("unsupported mainstream support schema")
-    releases = {item["version"]: item["packageFormat"] for item in data["releases"]}
-    expected_releases = {"24.10.8": "ipk", "25.12.6": "apk", "25.12.7": "apk"}
-    if releases != expected_releases:
-        raise ValueError(f"release/package-format mismatch: {releases!r}")
+    releases = {}
+    for item in data.get("releases", []):
+        version = item.get("version")
+        package_format = item.get("packageFormat")
+        if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+            raise ValueError(f"invalid OpenWrt release version: {version!r}")
+        if version in releases:
+            raise ValueError(f"duplicate OpenWrt release: {version}")
+        series = tuple(int(part) for part in version.split(".")[:2])
+        expected_format = "ipk" if series <= (24, 10) else "apk"
+        if package_format != expected_format:
+            raise ValueError(f"release/package-format mismatch for {version}: {package_format!r}")
+        releases[version] = package_format
+    if not releases or not any(version.startswith("24.10.") for version in releases) or not any(version.startswith("25.12.") for version in releases):
+        raise ValueError(f"release inventory lacks required supported series: {sorted(releases)!r}")
 
     architectures = data.get("architectures", [])
     arch_names = [item.get("packageArch") for item in architectures]

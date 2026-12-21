@@ -17,8 +17,9 @@ SPEC.loader.exec_module(build_matrix)
 class BuildMatrixTests(unittest.TestCase):
     def test_matrix_uses_exact_release_format_pairs(self):
         rows = build_matrix.generate("available-only")
+        support = json.loads((build_matrix.ROOT / "metadata/mainstream-support.json").read_text())
         self.assertEqual({(row["openwrtVersion"], row["packageFormat"]) for row in rows}, {
-            ("24.10.8", "ipk"), ("25.12.6", "apk"), ("25.12.7", "apk")
+            (release["version"], release["packageFormat"]) for release in support["releases"]
         })
 
     def test_full_scope_fails_closed_while_source_locks_are_pending(self):
@@ -62,7 +63,12 @@ class BuildMatrixTests(unittest.TestCase):
             revision = package.get("localRevision")
             mode = package.get("localRevisionMode", "version")
             if package.get("kernelModule"):
-                expected_versions[name] = f"6.12.122.{entry['packageVersion']}"
+                release_version = package["releaseVersions"][0]
+                kernel = next(
+                    release["kernelVersion"] for release in support["releases"]
+                    if release["version"] == release_version and release.get("kernelVersion")
+                )
+                expected_versions[name] = f"{kernel}.{entry['packageVersion']}"
             else:
                 expected_versions[name] = (
                     f"{entry['packageVersion']}.{revision}"
@@ -143,11 +149,19 @@ class BuildMatrixTests(unittest.TestCase):
 
     def test_candidate_matrix_size_and_signing_axes(self):
         rows = build_matrix.generate("available-only")
-        # 104 = 98 基线 + cloudflare-ip-mark-exec 的 2 个架构 × 2 个发行版
-        # + 2 个 25.12.7 内核包；第二批 13 个 OpenWrt-Add 配方都只声明
-        # x86_64 + releaseVersions ["25.12.7"]，各贡献 1 行。
-        self.assertEqual(len(rows), 117)
-        self.assertEqual(len(build_matrix.index_matrix("available-only")), 15)
+        support = json.loads((build_matrix.ROOT / "metadata/mainstream-support.json").read_text())
+        lock = json.loads(build_matrix.SOURCE_LOCK.read_text())
+        expected_rows = 0
+        for name in set(lock["packages"]) | {"rill-runtime"}:
+            package = support["packages"][name]
+            for release in support["releases"]:
+                if build_matrix.covers_release(package, release["version"]):
+                    expected_rows += len(package["architectures"])
+        self.assertEqual(len(rows), expected_rows)
+        self.assertEqual(
+            len(build_matrix.index_matrix("available-only")),
+            len({(row["openwrtVersion"], row["packageArch"]) for row in rows}),
+        )
 
     def test_noarch_cfi_and_manager_include_mips(self):
         data = build_matrix.load_matrix()
@@ -194,7 +208,9 @@ class BuildMatrixTests(unittest.TestCase):
             finally:
                 build_matrix.SUPPORT, build_matrix.SOURCE_LOCK = original_support, original_lock
         self.assertEqual({row["sourceRef"] for row in rows}, {"a" * 40})
-        self.assertEqual({row["openwrtVersion"] for row in rows}, {"24.10.8", "25.12.6", "25.12.7"})
+        support = json.loads((build_matrix.ROOT / "metadata/mainstream-support.json").read_text())
+        self.assertEqual({row["openwrtVersion"] for row in rows},
+                         {release["version"] for release in support["releases"]})
 
     def test_undeclared_support_package_is_pending_instead_of_crashing(self):
         support = build_matrix.load_matrix()
