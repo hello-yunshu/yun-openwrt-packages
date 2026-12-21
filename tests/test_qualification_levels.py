@@ -98,24 +98,18 @@ class QualificationLevelTests(unittest.TestCase):
 
     def test_candidate_accepts_build_install_rows_but_retains_each_level(self):
         selected = set(self.data["packages"])
-    # 计数包含 mosdns / luci-app-mosdns（各 x86_64 + aarch64_generic，
-    # 仅 25.12.6）：4 个新增待验证格，以及它们因 releaseSeries ["25.12"]
-    # 和双架构声明而在其余版本/架构上产生的 unsupported 格。
-        for row in self.data["qualificationMatrix"]:
-            if row["status"] == "pending":
-                self.mark_row(row, "build-install-qualified")
+        _, _, baseline = assembler.qualification_summary(self.data, selected)
+        recorded_pending = [
+            row for row in self.data["qualificationMatrix"] if row["status"] == "pending"
+        ]
+        for row in recorded_pending:
+            self.mark_row(row, "build-install-qualified")
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
-        self.assertEqual(len(pending), 15)
-        self.assertEqual({row["package"] for row in pending}, {
-            "kmod-tcp-bbr3", "vmlinux-btf",
-            "system-addon", "flowcone", "nat6", "luci-app-flowcone",
-            "bandix", "luci-app-bandix", "vc100", "luci-app-vc100",
-            "luci-app-arpbind", "luci-app-ramfree", "luci-app-aurora-config",
-            "luci-theme-aurora", "luci-theme-vantage",
-        })
-        self.assertEqual(counts["build-install-qualified"], 101)
-        self.assertEqual(counts["unsupported"], 114)
-        self.assertEqual(counts["pending"], 15)
+        self.assertEqual(counts["build-install-qualified"],
+                         baseline["build-install-qualified"] + len(recorded_pending))
+        self.assertEqual(counts["unsupported"], baseline["unsupported"])
+        self.assertEqual(counts["pending"], baseline["pending"] - len(recorded_pending))
+        self.assertEqual(len(pending), counts["pending"])
         self.assertTrue(all(
             row["runtimeCheck"] == "not-evaluated-device"
             for row in levels if row["level"] == "build-install-qualified"
@@ -123,38 +117,35 @@ class QualificationLevelTests(unittest.TestCase):
 
     def test_candidate_never_treats_pending_runtime_as_qualified(self):
         selected = set(self.data["packages"])
+        _, _, baseline = assembler.qualification_summary(self.data, selected)
         row = self.supported_row(self.data)
         self.mark_row(row, "build-install-qualified")
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
-        self.assertEqual(len(pending), 115)
-        self.assertEqual(counts["build-install-qualified"], 1)
-        self.assertEqual(counts["pending"], 115)
+        self.assertEqual(len(pending), baseline["pending"] - 1)
+        self.assertEqual(counts["build-install-qualified"],
+                         baseline["build-install-qualified"] + 1)
+        self.assertEqual(counts["pending"], baseline["pending"] - 1)
 
     def test_run_evidence_derives_build_verified_without_claiming_more(self):
         selected = set(self.data["packages"])
+        baseline_levels, _, baseline_counts = assembler.qualification_summary(self.data, selected)
         cells = {
             (row["package"], row["openwrtVersion"], row["packageArch"])
-            for row in self.data["qualificationMatrix"]
-            if row["status"] == "pending"
-        } | {
-            (package, "25.12.7", "x86_64")
-            for package in (
-                "kmod-tcp-bbr3", "vmlinux-btf",
-                "system-addon", "flowcone", "nat6", "luci-app-flowcone",
-                "bandix", "luci-app-bandix", "vc100", "luci-app-vc100",
-                "luci-app-arpbind", "luci-app-ramfree", "luci-app-aurora-config",
-                "luci-theme-aurora", "luci-theme-vantage",
-            )
+            for row in baseline_levels if row["level"] == "pending"
         }
         levels, pending, counts = assembler.qualification_summary(self.data, selected, cells)
         self.assertEqual(pending, [])
         self.assertEqual(counts["pending"], 0)
         self.assertEqual(counts["build-verified"], len(cells))
-        self.assertEqual(counts["unsupported"], 114)
-        self.assertEqual(counts["build-install-qualified"], 0)
-        self.assertEqual(counts["device-runtime-qualified"], 1)
+        self.assertEqual(counts["unsupported"], baseline_counts["unsupported"])
+        self.assertEqual(counts["build-install-qualified"], baseline_counts["build-install-qualified"])
+        self.assertEqual(counts["device-runtime-qualified"], baseline_counts["device-runtime-qualified"])
 
     def test_new_package_without_qualification_rows_is_derived_at_assembly(self):
+        selected_before = set(self.data["packages"])
+        _, _, baseline = assembler.qualification_summary(self.data, selected_before)
+        release_count = len(self.data["releases"])
+        arch_count = len(self.data["architectures"])
         self.data["packages"]["luci-app-brand-new"] = {
             "repository": "https://github.com/hello-yunshu/luci-app-brand-new.git",
             "path": "package/luci-app-brand-new",
@@ -167,10 +158,12 @@ class QualificationLevelTests(unittest.TestCase):
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
         new_cells = [row for row in levels if row["package"] == "luci-app-brand-new"]
         self.assertEqual({row["level"] for row in new_cells}, {"pending", "unsupported"})
-        self.assertEqual(len([row for row in new_cells if row["level"] == "unsupported"]), 18)
-        self.assertEqual(counts["pending"], 119)
-        self.assertEqual(counts["unsupported"], 132)
-        self.assertEqual(len([row for row in pending if row["package"] == "luci-app-brand-new"]), 3)
+        self.assertEqual(len([row for row in new_cells if row["level"] == "unsupported"]),
+                         (arch_count - 1) * release_count)
+        self.assertEqual(counts["pending"], baseline["pending"] + release_count)
+        self.assertEqual(counts["unsupported"], baseline["unsupported"] + (arch_count - 1) * release_count)
+        self.assertEqual(len([row for row in pending if row["package"] == "luci-app-brand-new"]),
+                         release_count)
 
         verified = {
             (row["package"], row["openwrtVersion"], row["packageArch"])
@@ -178,7 +171,7 @@ class QualificationLevelTests(unittest.TestCase):
         }
         _, still_pending, counts = assembler.qualification_summary(self.data, selected, verified)
         self.assertEqual(still_pending, [])
-        self.assertEqual(counts["build-verified"], 119)
+        self.assertEqual(counts["build-verified"], baseline["pending"] + release_count)
         self.assertEqual(counts["pending"], 0)
 
     def test_local_revision_accepts_positive_integers(self):

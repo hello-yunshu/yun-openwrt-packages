@@ -2,6 +2,13 @@ name: Build unified OpenWrt feed candidate
 run-name: Build unified OpenWrt feed candidate (${{ github.event_name }} by ${{ github.event.sender.login }})
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - metadata/mainstream-support.json
+  pull_request:
+    paths:
+      - metadata/mainstream-support.json
   workflow_dispatch:
     inputs:
       scope:
@@ -142,6 +149,18 @@ jobs:
             SCOPE="${INPUT_SCOPE:-all-required}"
             PACKAGES_INPUT="${INPUT_PACKAGES:-}"
             if [ "$INPUT_PUBLISH" = true ]; then PUBLISH=true; else PUBLISH=false; fi
+          elif [ "$EVENT_NAME" = pull_request ]; then
+            MANUAL=false
+            SCOPE=all-required
+            PACKAGES_INPUT=""
+            PUBLISH=false
+            SHOULD_RUN=true
+          elif [ "$EVENT_NAME" = push ]; then
+            MANUAL=false
+            SCOPE=all-required
+            PACKAGES_INPUT=""
+            PUBLISH=true
+            SHOULD_RUN=true
           else
             # schedule / upstream-release: only build, sign and deploy when the
             # refresh job actually moved a lock entry.  No change means no
