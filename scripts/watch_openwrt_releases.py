@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detect new OpenWrt stable releases and qualify them through a PR.
+"""Repository adapter for yun-openwrt-packages OpenWrt feed updates.
 
 A new point release in an admitted series inherits that series' package
 manager/lifecycle metadata, gets the official kernel version, and is tested by
@@ -8,7 +8,6 @@ A new series is never guessed and is reported for manual review.
 """
 from __future__ import annotations
 
-import argparse
 import copy
 import json
 import re
@@ -18,7 +17,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "metadata/mainstream-support.json"
-DEFAULT_VERSIONS_URL = "https://downloads.openwrt.org/.versions.json"
 PROFILES_URL = "https://downloads.openwrt.org/releases/{version}/targets/x86/64/profiles.json"
 
 
@@ -37,14 +35,6 @@ def version_key(value: str) -> tuple[int, ...]:
 
 def series(version: str) -> str:
     return ".".join(version.split(".")[:2])
-
-
-def fetch_versions(url: str = DEFAULT_VERSIONS_URL) -> dict:
-    with urllib.request.urlopen(url, timeout=30) as response:
-        data = json.load(response)
-    if not isinstance(data, dict):
-        raise ValueError("versions index is not a JSON object")
-    return data
 
 
 def fetch_kernel_version(version: str) -> str:
@@ -106,35 +96,30 @@ def apply(root: Path, support: dict, change: Plan) -> None:
         json.dumps(updated, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--versions-file")
-    parser.add_argument("--versions-url", default=DEFAULT_VERSIONS_URL)
-    parser.add_argument("--write", action="store_true")
-    parser.add_argument("--github-output")
-    args = parser.parse_args()
-    index = (json.loads(Path(args.versions_file).read_text(encoding="utf-8"))
-             if args.versions_file else fetch_versions(args.versions_url))
-    support = json.loads(MATRIX.read_text(encoding="utf-8"))
+def detect(root: Path, index: dict) -> dict:
+    support = json.loads((root / "metadata/mainstream-support.json").read_text(encoding="utf-8"))
     known = {item["version"] for item in support["releases"]}
     candidates = [v for v in stable_versions(index) if v not in known
                   and any(series(r["version"]) == series(v) for r in support["releases"])]
     kernels = {version: fetch_kernel_version(version) for version in candidates}
     change = plan(index, support, kernels)
-    print(f"OpenWrt series candidates: {change.versions or 'none'}")
-    for version in change.versions:
-        print(f"  {version}: metadata inherited; kernel {kernels[version]}")
-    for version in change.manual:
-        print(f"  {version}: new release series needs manual review")
-    if args.write:
-        apply(ROOT, support, change)
-    if args.github_output:
-        with open(args.github_output, "a", encoding="utf-8") as handle:
-            handle.write(f"changed={'true' if change.versions else 'false'}\n")
-            handle.write(f"versions={','.join(change.versions)}\n")
-            handle.write(f"manual={','.join(change.manual)}\n")
-    return 0
+    messages = [f"  {version}: metadata inherited; kernel {kernels[version]}"
+                for version in change.versions]
+    messages.extend(f"  {version}: new release series needs manual review"
+                    for version in change.manual)
+    return {
+        "changed": bool(change.versions),
+        "versions": list(change.versions),
+        "manual": list(change.manual),
+        "messages": messages,
+        "state": {"support": support, "change": change},
+    }
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+def write(root: Path, detection: dict) -> list[str]:
+    state = detection["state"]
+    change = state["change"]
+    if not change.versions:
+        return []
+    apply(root, state["support"], change)
+    return ["metadata/mainstream-support.json"]
