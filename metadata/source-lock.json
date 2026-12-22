@@ -153,7 +153,7 @@
     "bandix": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-bandix/openwrt-bandix",
-      "ref": "b9035aa653f636d7773090a36468eb262df0f61b",
+      "ref": "52b864550e3c27a239d156984ef78b613ed95b92",
       "packageVersion": "0.12.12",
       "packageRelease": "1",
       "state": "locked",
@@ -176,9 +176,9 @@
     "vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/vc100",
-      "ref": "ee5706f50bd91cf69b5a1516f780b79fccdea0b5",
+      "ref": "71ab2bec5afeb5cb3db6bec1aade72bfb86528fd",
       "packageVersion": "2026.12.21.043633",
-      "packageRelease": "1",
+      "packageRelease": "6",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
@@ -187,14 +187,14 @@
     "luci-app-vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/luci-app-vc100",
-      "ref": "ee5706f50bd91cf69b5a1516f780b79fccdea0b5",
+      "ref": "71ab2bec5afeb5cb3db6bec1aade72bfb86528fd",
       "packageVersion": "0.1.0",
-      "packageRelease": "9",
+      "packageRelease": "17",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "0.1.0.9"
+      "languagePackageVersion": "0.1.0.17"
     },
     "luci-app-arpbind": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -244,7 +244,7 @@
     "luci-theme-vantage": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "themes/luci-theme-vantage/luci-theme-vantage",
-      "ref": "bbcb5f7bcbc323950e076695fe63ce97f9057c8e",
+      "ref": "71ab2bec5afeb5cb3db6bec1aade72bfb86528fd",
       "packageVersion": "1.4.1",
       "packageRelease": "1",
       "state": "locked",
