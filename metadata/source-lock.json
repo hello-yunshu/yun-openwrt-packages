@@ -176,8 +176,8 @@
     "vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/vc100",
-      "ref": "71ab2bec5afeb5cb3db6bec1aade72bfb86528fd",
-      "packageVersion": "2026.12.21.043633",
+      "ref": "f9f305bee12941db8064ab0a38edcc97816d7d01",
+      "packageVersion": "2026.12.23.025002",
       "packageRelease": "6",
       "state": "locked",
       "track": "head",
@@ -187,14 +187,14 @@
     "luci-app-vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/luci-app-vc100",
-      "ref": "71ab2bec5afeb5cb3db6bec1aade72bfb86528fd",
+      "ref": "f9f305bee12941db8064ab0a38edcc97816d7d01",
       "packageVersion": "0.1.0",
-      "packageRelease": "17",
+      "packageRelease": "18",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "0.1.0.17"
+      "languagePackageVersion": "0.1.0.18"
     },
     "luci-app-arpbind": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
