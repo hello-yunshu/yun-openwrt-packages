@@ -13,7 +13,7 @@
     "luci-app-cloudflare-ip": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/luci-app-cloudflare-ip",
-      "ref": "6d67f235a88203ce55eb79ce441385c9b50c97ae",
+      "ref": "36592f0b3220e74a28cc51dfe2d74e013c0f9524",
       "state": "locked",
       "packageVersion": "3.2.1",
       "track": "release",
@@ -77,7 +77,7 @@
     "cloudflare-ip-mark-exec": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/cloudflare-ip-mark",
-      "ref": "6d67f235a88203ce55eb79ce441385c9b50c97ae",
+      "ref": "36592f0b3220e74a28cc51dfe2d74e013c0f9524",
       "state": "locked",
       "packageVersion": "3.2.1",
       "track": "release",
@@ -176,9 +176,9 @@
     "vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/vc100",
-      "ref": "f9f305bee12941db8064ab0a38edcc97816d7d01",
-      "packageVersion": "2026.12.23.025002",
-      "packageRelease": "6",
+      "ref": "e8924e3064e5a5336b7e3c1ce95ddd73a72525de",
+      "packageVersion": "2026.12.23.082926",
+      "packageRelease": "1",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
@@ -187,14 +187,14 @@
     "luci-app-vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/luci-app-vc100",
-      "ref": "f9f305bee12941db8064ab0a38edcc97816d7d01",
+      "ref": "df687b17e6751191bfe79023af3a24f019525eca",
       "packageVersion": "0.1.0",
-      "packageRelease": "18",
+      "packageRelease": "19",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "0.1.0.18"
+      "languagePackageVersion": "0.1.0.19"
     },
     "luci-app-arpbind": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
