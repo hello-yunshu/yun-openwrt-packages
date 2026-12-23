@@ -40,9 +40,9 @@
     "luci-app-performance-manager-all": {
       "repository": "https://github.com/hello-yunshu/luci-app-performance-manager.git",
       "path": "package/luci-app-performance-manager-all",
-      "ref": "43a1fa66d9eb52c7258673b2a98bdcb60e6b7b89",
+      "ref": "53e6560e256ea66238389de47b60139d9bc1f0d0",
       "state": "locked",
-      "packageVersion": "1.1.3",
+      "packageVersion": "1.1.5",
       "track": "release",
       "tracking": "auto"
     },
