@@ -4,8 +4,8 @@
     "luci-app-nginx-manager": {
       "repository": "https://github.com/hello-yunshu/luci-app-nginx-manager.git",
       "path": ".",
-      "ref": "f4e188ff39b93114f8d93607ab98959e0a28eb93",
-      "packageVersion": "1.8.14",
+      "ref": "14a50ccdb4418b97cd5891e58a8057ef27eb7778",
+      "packageVersion": "1.8.15",
       "state": "locked",
       "track": "release",
       "tracking": "auto"
@@ -22,8 +22,8 @@
     "luci-app-upnp-nat-relay": {
       "repository": "https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git",
       "path": "package/luci-app-upnp-nat-relay",
-      "ref": "90a646010aba24ea25c23c1d13bcfb7b903025a6",
-      "packageVersion": "1.3.17",
+      "ref": "108392a006004b16c8f71ecbcdbe48031fc5d8d1",
+      "packageVersion": "1.3.18",
       "state": "locked",
       "track": "release",
       "tracking": "auto"
