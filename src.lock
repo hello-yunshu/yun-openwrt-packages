@@ -1,16 +1,31 @@
 # src.lock — 上游来源与版本（可读摘要，非流水线输入）
 #
 # 流水线只读取 metadata/source-lock.json；本文件为人工排查用的同步视图，
-# 由该 JSON 生成，不要手工改其中任一侧。
+# 由该 JSON 生成（update_source_lock.py --write 会同步写入），不要手工改其中任一侧。
 #
 # 格式：<包名> <来源类型> <仓库 URL> <commit SHA> <packageVersion>
 
-luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 05406033071409c824d6e54ffba576b4df317383 3.1.0
-cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 05406033071409c824d6e54ffba576b4df317383 3.1.0
+bandix git https://github.com/QiuSimons/OpenWrt-Add.git 52b864550e3c27a239d156984ef78b613ed95b92 0.12.12
+cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 6d67f235a88203ce55eb79ce441385c9b50c97ae 3.2.1
+flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 8e7da0f29f83373d0b59b7b68bb1edb81ddbf2a6 0.2.9
+kmod-tcp-bbr3 git https://github.com/QiuSimons/OpenWrt-Add.git 53c4dc523bbb34279e70504df502e7fa6ec6d00a 1.0.0
+luci-app-arpbind git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563dbcc8fb04d87bde91a8a0a3251 26.300.26350~285881d
+luci-app-aurora-config git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563dbcc8fb04d87bde91a8a0a3251 1.2.5
+luci-app-bandix git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563dbcc8fb04d87bde91a8a0a3251 0.12.12
+luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 6d67f235a88203ce55eb79ce441385c9b50c97ae 3.2.1
+luci-app-flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 1552e1ec2c1adb52dfccb155afa4f507c80159a7 26.348.30763~1552e1e
 luci-app-mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 1.7.15
-luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git fe746e17117db56f5a55bcd2359665aa416488a1 1.8.13
+luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git f4e188ff39b93114f8d93607ab98959e0a28eb93 1.8.14
 luci-app-openclash git https://github.com/vernesong/OpenClash.git e553e82e01c697aefbe1555261a503f425e00ccd 0.48.002
-luci-app-performance-manager-all git https://github.com/hello-yunshu/luci-app-performance-manager.git 40ccbccecdd148d8dc6b14a54e4469e825d1f6b9 1.1.0
+luci-app-performance-manager-all git https://github.com/hello-yunshu/luci-app-performance-manager.git 43a1fa66d9eb52c7258673b2a98bdcb60e6b7b89 1.1.3
+luci-app-ramfree git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563dbcc8fb04d87bde91a8a0a3251 26.300.26350~285881d
 luci-app-upnp-nat-relay git https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git 90a646010aba24ea25c23c1d13bcfb7b903025a6 1.3.17
+luci-app-vc100 git https://github.com/QiuSimons/OpenWrt-Add.git f9f305bee12941db8064ab0a38edcc97816d7d01 0.1.0
+luci-theme-aurora git https://github.com/QiuSimons/OpenWrt-Add.git 1819bb3d34d03a7127f9a03a882cdb256b3cfffb 1.4.4
+luci-theme-vantage git https://github.com/QiuSimons/OpenWrt-Add.git 71ab2bec5afeb5cb3db6bec1aade72bfb86528fd 1.4.1
 mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 5.3.4
-rill-runtime-manager git https://github.com/hello-yunshu/rill-openwrt-packages.git 6e43182b26aa727fbbb4cec66a66b0e1846c2463 1.0.0
+nat6 git https://github.com/QiuSimons/OpenWrt-Add.git 42d0d3dec621065df8000f0a24cb3063911760bd 1.0.0
+rill-runtime-manager git https://github.com/hello-yunshu/rill-openwrt-packages.git b98cf5cf310c3851ec4f39449b58b6b64d787063 1.0.0
+system-addon git https://github.com/QiuSimons/OpenWrt-Add.git e314dc0ae67e5cc669169b85bcc42f4613abbec3 1.0
+vc100 git https://github.com/QiuSimons/OpenWrt-Add.git f9f305bee12941db8064ab0a38edcc97816d7d01 2026.12.23.025002
+vmlinux-btf git https://github.com/QiuSimons/OpenWrt-Add.git 8e7da0f29f83373d0b59b7b68bb1edb81ddbf2a6 6.12.122

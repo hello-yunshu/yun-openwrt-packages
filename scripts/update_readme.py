@@ -27,6 +27,7 @@ END = "<!-- AUTO:END -->"
 DESCRIPTIONS = {
     "luci-app-nginx-manager": "Nginx 站点、证书与日志管理",
     "luci-app-cloudflare-ip": "Cloudflare IP 测速优选与节点更新",
+    "cloudflare-ip-mark-exec": "CFI 默认硬依赖：Mark 协议能力执行器",
     "luci-app-upnp-nat-relay": "下游 UPnP 映射中继到上游",
     "luci-app-openclash": "第三方 Clash / Mihomo LuCI 插件",
     "luci-app-performance-manager-all": "网络性能测试与事务式调优",
@@ -39,6 +40,7 @@ DESCRIPTIONS = {
 DESCRIPTIONS_EN = {
     "luci-app-nginx-manager": "Nginx sites, certificates, and logs",
     "luci-app-cloudflare-ip": "Cloudflare IP speed tests and endpoint updates",
+    "cloudflare-ip-mark-exec": "CFI default hard dependency: Mark capability executor",
     "luci-app-upnp-nat-relay": "Relays downstream UPnP mappings upstream",
     "luci-app-openclash": "Third-party Clash / Mihomo LuCI app",
     "luci-app-performance-manager-all": "Network performance tests and transactional tuning",

@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import importlib.util
 import json
 import posixpath
 import re
@@ -107,6 +108,36 @@ def load_support_packages(path: Path = DEFAULT_SUPPORT) -> dict[str, dict]:
         raise ValueError("mainstream support matrix does not declare any packages")
     return packages
 
+
+
+def _shared_lock_validator():
+    path = Path(__file__).with_name("validate_mainstream_support.py")
+    spec = importlib.util.spec_from_file_location("_feed_mainstream_support", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    return module.validate_shared_package_locks
+
+
+def render_src_lock(lock: dict) -> str:
+    """Render the human-readable src.lock summary from the authoritative JSON."""
+    lines = [
+        "# src.lock — 上游来源与版本（可读摘要，非流水线输入）",
+        "#",
+        "# 流水线只读取 metadata/source-lock.json；本文件为人工排查用的同步视图，",
+        "# 由该 JSON 生成（update_source_lock.py --write 会同步写入），不要手工改其中任一侧。",
+        "#",
+        "# 格式：<包名> <来源类型> <仓库 URL> <commit SHA> <packageVersion>",
+        "",
+    ]
+    for name, entry in sorted(lock.get("packages", {}).items()):
+        if not isinstance(entry, dict):
+            continue
+        lines.append(
+            f"{name} git {entry.get('repository', '')} {entry.get('ref', '')} "
+            f"{entry.get('packageVersion', '')}"
+        )
+    return "\n".join(lines) + "\n"
 
 def _default_track(metadata: dict, repository) -> str:
     """Infer the default tracking mode from support metadata and source repo."""
@@ -1083,6 +1114,8 @@ def update(lock: dict, release_api=None, tag_resolver=None, version_reader=None,
             track_branch=track_branch, track_path=track_path,
             language_package_version=language_version,
         )
+    if all(name in support for name in ("luci-app-cloudflare-ip", "cloudflare-ip-mark-exec")):
+        _shared_lock_validator()(packages)
     return changes
 
 
@@ -1214,6 +1247,10 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(lock, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
+        src_lock = args.lock.with_name("src.lock")
+        if src_lock.parent == args.lock.parent and src_lock.parent.name == "metadata":
+            src_lock = src_lock.parent.parent / "src.lock"
+        src_lock.write_text(render_src_lock(lock), encoding="utf-8")
     print(json.dumps({
         "changed": bool(changes or support_changes),
         "changes": changes,

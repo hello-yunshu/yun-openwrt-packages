@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = ROOT / "metadata/mainstream-support.json"
 SOURCE_LOCK = ROOT / "metadata/source-lock.json"
 sys.path.insert(0, str(ROOT / "scripts"))
-from validate_mainstream_support import covers_release
+from validate_mainstream_support import covers_release, validate_shared_package_locks
 from package_versions import effective_package_version
 
 
@@ -79,6 +79,8 @@ def pending_source_locks(data: dict | None = None) -> list[tuple[str, str]]:
             or (isinstance(source_path, str) and source_path != "." and (source_path.startswith("/") or ".." in Path(source_path).parts))
         ):
             pending.append((package_name, package_lock.get("reason", "source ref is not a full immutable commit SHA")))
+    if all(name in data["packages"] for name in ("luci-app-cloudflare-ip", "cloudflare-ip-mark-exec")):
+        validate_shared_package_locks(package_locks)
     rill_lock = lock.get("rillRuntime", {})
     manager_lock = package_locks.get("rill-runtime-manager", {})
     if (
@@ -245,6 +247,10 @@ def main() -> int:
     parser.add_argument("--packages", default="", help="optional comma-separated package filter for a targeted verification run")
     args = parser.parse_args()
     packages_filter = {name.strip() for name in args.packages.split(",") if name.strip()} or None
+    if packages_filter and "luci-app-cloudflare-ip" in packages_filter:
+        # Mark is a default hard dependency of CFI; a targeted verification
+        # build must include the matching Mark cell as a dependency closure.
+        packages_filter.add("cloudflare-ip-mark-exec")
     if packages_filter is not None:
         unknown = packages_filter - set(load_matrix()["packages"])
         if unknown:

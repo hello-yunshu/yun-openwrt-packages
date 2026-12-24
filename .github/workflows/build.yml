@@ -351,6 +351,28 @@ jobs:
             cp "package/$PKG_NAME/package-version.mk" package-version.mk
             cp "package/$PKG_NAME/VERSION" VERSION
           fi
+          if [[ "$PKG_NAME" == "luci-app-cloudflare-ip" ]]; then
+            # cloudflare-ip-mark-exec is a default hard dependency of CFI.
+            # Its package metadata must be visible in the SDK so make defconfig
+            # can resolve the dependency; Mark still has its own matrix rows.
+            test -d /tmp/pkg-src/package/cloudflare-ip-mark
+            rm -rf package/cloudflare-ip-mark
+            mkdir -p package/cloudflare-ip-mark
+            cp -a /tmp/pkg-src/package/cloudflare-ip-mark/. package/cloudflare-ip-mark/
+            test -f package/cloudflare-ip-mark/Makefile
+            mark_source_version=$(python3 "$GITHUB_WORKSPACE/scripts/update_source_lock.py" \
+              --source-tree /tmp/pkg-src --package-path package/cloudflare-ip-mark \
+              --sdk-root "$PWD" --sdk-package package/cloudflare-ip-mark \
+              --package-name cloudflare-ip-mark-exec)
+            if [[ "$mark_source_version" != "$source_version" ]]; then
+              echo "::error::cloudflare-ip-mark-exec source version $mark_source_version differs from CFI $source_version"
+              exit 1
+            fi
+            if grep -qF 'include $(TOPDIR)/package-version.mk' package/cloudflare-ip-mark/Makefile; then
+              test -f package/cloudflare-ip-mark/package-version.mk
+              test -f package/cloudflare-ip-mark/VERSION
+            fi
+          fi
           if [[ "$PKG_NAME" == "luci-app-performance-manager-all" ]]; then
             # The single user package Makefile consumes source files from the
             # old repository layout. Stage those data directories only; do
@@ -552,6 +574,10 @@ jobs:
           # its real dependency closure.
           printf 'CONFIG_ALL=n\nCONFIG_ALL_KMODS=n\nCONFIG_ALL_NONSHARED=n\n' >> .config
           echo "CONFIG_PACKAGE_${PKG_NAME}=y" >> .config
+          if [ "$PKG_NAME" = "luci-app-cloudflare-ip" ]; then
+            # CFI's default hard dependency must resolve during defconfig.
+            echo "CONFIG_PACKAGE_cloudflare-ip-mark-exec=y" >> .config
+          fi
           if [ "$PKG_NAME" = "luci-app-mosdns" ] || [ "$LUCI_LANG_ZH_HANS" = "true" ]; then
             echo 'CONFIG_LUCI_LANG_zh_Hans=y' >> .config
           fi

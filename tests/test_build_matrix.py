@@ -36,6 +36,36 @@ class BuildMatrixTests(unittest.TestCase):
             finally:
                 build_matrix.SOURCE_LOCK = original
 
+    def test_packages_filter_adds_mark_hard_dependency_for_cfi(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "github-output.txt"
+            argv = ["build_matrix.py", "--scope", "available-only",
+                    "--packages", "luci-app-cloudflare-ip", "--github-output", str(output)]
+            with mock.patch("sys.argv", argv):
+                self.assertEqual(build_matrix.main(), 0)
+            text = output.read_text()
+            matrix_line = next(
+                line.split("=", 1)[1] for line in text.splitlines() if line.startswith("matrix=")
+            )
+            rows = json.loads(matrix_line)["include"]
+            self.assertTrue(rows)
+            self.assertEqual({row["package"] for row in rows},
+                             {"luci-app-cloudflare-ip", "cloudflare-ip-mark-exec"})
+
+    def test_rejects_cfi_mark_source_lock_mismatch(self):
+        lock = json.loads(build_matrix.SOURCE_LOCK.read_text())
+        lock["packages"]["cloudflare-ip-mark-exec"]["packageVersion"] = "0.0.0"
+        with tempfile.TemporaryDirectory() as directory:
+            lock_path = Path(directory) / "source-lock.json"
+            lock_path.write_text(json.dumps(lock))
+            original = build_matrix.SOURCE_LOCK
+            build_matrix.SOURCE_LOCK = lock_path
+            try:
+                with self.assertRaisesRegex(ValueError, "same packageVersion"):
+                    build_matrix.pending_source_locks()
+            finally:
+                build_matrix.SOURCE_LOCK = original
+
     def test_available_only_scope_contains_only_locked_sources(self):
         rows = build_matrix.generate("available-only")
         lock = json.loads(build_matrix.SOURCE_LOCK.read_text())

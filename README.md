@@ -23,8 +23,6 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 25 个软件包 · 源锁 `ff90f9c5` · [构建 50781514268](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50781514268)
-
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
 | [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx 站点、证书与日志管理 | 1.8.14 | 24.10 / 25.12 / 25.12 · 7 种架构 |
@@ -32,11 +30,11 @@
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | 下游 UPnP 映射中继到上游 | 1.3.17 | 24.10 / 25.12 / 25.12 · 7 种架构 |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | 第三方 Clash / Mihomo LuCI 插件 | 0.48.002 | 24.10 / 25.12 / 25.12 · 7 种架构 |
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | 网络性能测试与事务式调优 | 1.1.3 | 24.10 / 25.12 / 25.12 · 6 种架构 |
-| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill 通用运行时 | 1.10.0-r3 | 24.10 / 25.12 / 25.12 · 6 种架构 |
+| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill 通用运行时 | 1.10.0-r4 | 24.10 / 25.12 / 25.12 · 6 种架构 |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill Runtime 软件包管理 | 1.0.0 | 24.10 / 25.12 / 25.12 · 7 种架构 |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS 分流与转发核心 | 5.3.4.1-r15 | 25.12 / 25.12 · 2 种架构 |
 | [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | mosdns 的 LuCI 界面 | 1.7.15.3 | 25.12 / 25.12 · 2 种架构 |
-| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | — | 3.2.1 | 24.10 / 25.12 / 25.12 · 2 种架构 |
+| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | CFI 默认硬依赖：Mark 协议能力执行器 | 3.2.1 | 24.10 / 25.12 / 25.12 · 7 种架构 |
 | [kmod-tcp-bbr3](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0.0 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [vmlinux-btf](https://github.com/QiuSimons/OpenWrt-Add) | — | 6.12.122 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [system-addon](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0 | 24.10 / 25.12 / 25.12 · 1 种架构 |
@@ -45,7 +43,7 @@
 | [luci-app-flowcone](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.348.30763~1552e1e | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 种架构 |
-| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.21.043633 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.23.025002 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.1.0 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-arpbind](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-ramfree](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 种架构 |

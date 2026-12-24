@@ -23,8 +23,6 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 25 packages · source lock `ff90f9c5` · [build 50781514268](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/50781514268)
-
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
 | [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx sites, certificates, and logs | 1.8.14 | 24.10 / 25.12 / 25.12 · 7 archs |
@@ -32,11 +30,11 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | Relays downstream UPnP mappings upstream | 1.3.17 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | Third-party Clash / Mihomo LuCI app | 0.48.002 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.3 | 24.10 / 25.12 / 25.12 · 6 archs |
-| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.10.0-r3 | 24.10 / 25.12 / 25.12 · 6 archs |
+| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.10.0-r4 | 24.10 / 25.12 / 25.12 · 6 archs |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Manages Rill Runtime packages | 1.0.0 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS routing and forwarding core | 5.3.4.1-r15 | 25.12 / 25.12 · 2 archs |
 | [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | LuCI interface for mosdns | 1.7.15.3 | 25.12 / 25.12 · 2 archs |
-| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | — | 3.2.1 | 24.10 / 25.12 / 25.12 · 2 archs |
+| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | CFI default hard dependency: Mark capability executor | 3.2.1 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [kmod-tcp-bbr3](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0.0 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [vmlinux-btf](https://github.com/QiuSimons/OpenWrt-Add) | — | 6.12.122 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [system-addon](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0 | 24.10 / 25.12 / 25.12 · 1 archs |
@@ -45,7 +43,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 | [luci-app-flowcone](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.348.30763~1552e1e | 24.10 / 25.12 / 25.12 · 1 archs |
 | [bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-bandix](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.12.12 | 24.10 / 25.12 / 25.12 · 1 archs |
-| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.21.043633 | 24.10 / 25.12 / 25.12 · 1 archs |
+| [vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 2026.12.23.025002 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.1.0 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-arpbind](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-ramfree](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.300.26350~285881d | 24.10 / 25.12 / 25.12 · 1 archs |

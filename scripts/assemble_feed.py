@@ -28,8 +28,32 @@ from validate_mainstream_support import covers_release, validate as validate_sup
 from package_versions import effective_package_version
 
 
+def validate_dependency_closure(data: dict, selected: set[str]) -> None:
+    """Reject a selected set that contains CFI without its hard Mark dependency."""
+    if "luci-app-cloudflare-ip" not in selected:
+        return
+    if "cloudflare-ip-mark-exec" not in selected:
+        raise ValueError(
+            "dependency closure: luci-app-cloudflare-ip requires cloudflare-ip-mark-exec; "
+            "include both packages in --packages or use the complete matrix"
+        )
+    packages = data.get("packages", {})
+    cfi = packages["luci-app-cloudflare-ip"]
+    mark = packages["cloudflare-ip-mark-exec"]
+    cfi_arches = set(cfi.get("architectures", []))
+    mark_arches = set(mark.get("architectures", []))
+    missing = sorted(cfi_arches - mark_arches)
+    if missing:
+        raise ValueError(
+            "dependency closure: cloudflare-ip-mark-exec is missing CFI architectures: "
+            + ", ".join(missing)
+        )
+
+
 def expected_files(selected_packages: set[str] | None = None) -> dict[tuple[str, str], list[tuple[str, str]]]:
     data = json.loads(SUPPORT.read_text(encoding="utf-8"))
+    if selected_packages is not None:
+        validate_dependency_closure(data, selected_packages)
     validate_support_matrix(data)
     result: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for package_name, package in data["packages"].items():
@@ -119,13 +143,14 @@ def stage(artifacts: Path, output: Path, selected_packages: set[str] | None = No
     if output.exists() and any(output.iterdir()):
         raise ValueError(f"output directory is not empty: {output}")
     data = json.loads(SUPPORT.read_text(encoding="utf-8"))
-    validate_support_matrix(data)
-    source_lock_data = json.loads((ROOT / "metadata/source-lock.json").read_text(encoding="utf-8"))
     all_packages = set(data["packages"])
     selected = all_packages if selected_packages is None else selected_packages
     unknown = selected - all_packages
     if unknown:
         raise ValueError(f"unknown package(s) requested: {sorted(unknown)}")
+    validate_dependency_closure(data, selected)
+    source_lock_data = json.loads((ROOT / "metadata/source-lock.json").read_text(encoding="utf-8"))
+    validate_support_matrix(data, source_lock_data)
     expected = expected_files(selected)
     releases_by_version = {release["version"]: release for release in data["releases"]}
     copy_plan: list[tuple[Path, Path]] = []

@@ -44,7 +44,95 @@ def covers_release(package: dict, release_version: str) -> bool:
     return not declared or release_series(release_version) in declared
 
 
-def validate(data: dict | None = None) -> dict:
+SHARED_SOURCE_PACKAGES = ("luci-app-cloudflare-ip", "cloudflare-ip-mark-exec")
+REQUIRED_SHARED_ARCHITECTURES = {
+    "x86_64",
+    "aarch64_generic",
+    "aarch64_cortex-a53",
+    "aarch64_cortex-a72",
+    "aarch64_cortex-a76",
+    "arm_cortex-a7_neon-vfpv4",
+    "mipsel_24kc",
+}
+
+
+def normalize_repository(value: object) -> str:
+    return str(value or "").removesuffix(".git").rstrip("/")
+
+
+def validate_cfi_mark_support(data: dict) -> None:
+    packages = data.get("packages", {})
+    if not all(name in packages for name in SHARED_SOURCE_PACKAGES):
+        return
+    cfi = packages["luci-app-cloudflare-ip"]
+    mark = packages["cloudflare-ip-mark-exec"]
+    if normalize_repository(cfi.get("repository")) != normalize_repository(mark.get("repository")):
+        raise ValueError("CFI and Mark must use the same source repository")
+    if cfi.get("packageArch") != "all":
+        raise ValueError("CFI main package must remain architecture-independent (packageArch=all)")
+    if mark.get("packageArch") != "architecture-specific":
+        raise ValueError("Mark package must be architecture-specific")
+    if cfi.get("path") != "package/luci-app-cloudflare-ip":
+        raise ValueError("CFI package path must be package/luci-app-cloudflare-ip")
+    if mark.get("path") != "package/cloudflare-ip-mark":
+        raise ValueError("Mark package path must be package/cloudflare-ip-mark")
+    if set(cfi.get("architectures", [])) != REQUIRED_SHARED_ARCHITECTURES:
+        raise ValueError("CFI architecture set differs from the reviewed mainstream matrix")
+    if len(cfi.get("architectures", [])) != len(set(cfi.get("architectures", []))):
+        raise ValueError("CFI architecture list contains duplicates")
+    if set(mark.get("architectures", [])) != set(cfi.get("architectures", [])):
+        raise ValueError("Mark architectures must match the CFI support matrix")
+    if len(mark.get("architectures", [])) != len(set(mark.get("architectures", []))):
+        raise ValueError("Mark architecture list contains duplicates")
+    cfi_releases = cfi.get("releaseVersions")
+    mark_releases = mark.get("releaseVersions")
+    if not isinstance(cfi_releases, list) or not cfi_releases:
+        raise ValueError("CFI must declare the releases it is published for")
+    if list(mark_releases or []) != list(cfi_releases):
+        raise ValueError("Mark releaseVersions must match the CFI support matrix")
+    if len(cfi_releases) != len(set(cfi_releases)):
+        raise ValueError("CFI releaseVersions contains duplicates")
+    release_inventory = {item.get("version") for item in data.get("releases", [])}
+    if not set(cfi_releases) <= release_inventory:
+        raise ValueError("CFI releaseVersions references a release outside the inventory")
+    for series in {release_series(version) for version in release_inventory}:
+        if not any(release_series(version) == series for version in cfi_releases):
+            raise ValueError(f"CFI/Mark releaseVersions omit supported release series {series}")
+
+
+def validate_shared_package_locks(packages: dict, support_packages: dict | None = None) -> None:
+    entries = {}
+    for name in SHARED_SOURCE_PACKAGES:
+        entry = packages.get(name)
+        if not isinstance(entry, dict):
+            raise ValueError(f"{name} is missing from metadata/source-lock.json")
+        entries[name] = entry
+    cfi = entries["luci-app-cloudflare-ip"]
+    mark = entries["cloudflare-ip-mark-exec"]
+    if normalize_repository(cfi.get("repository")) != normalize_repository(mark.get("repository")):
+        raise ValueError("CFI and Mark source-lock repositories differ")
+    if not isinstance(cfi.get("ref"), str) or not re.fullmatch(r"[0-9a-f]{40}", cfi.get("ref", "")):
+        raise ValueError("CFI/Mark source-lock ref must be a full commit SHA")
+    if cfi.get("ref") != mark.get("ref"):
+        raise ValueError(
+            f"CFI and Mark must lock the same upstream ref: {cfi.get('ref')} != {mark.get('ref')}"
+        )
+    for name, entry in entries.items():
+        if not isinstance(entry.get("packageVersion"), str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", entry.get("packageVersion", "")):
+            raise ValueError(f"{name} source-lock packageVersion is not a semantic version")
+    if cfi.get("packageVersion") != mark.get("packageVersion"):
+        raise ValueError(
+            f"CFI and Mark must lock the same packageVersion: "
+            f"{cfi.get('packageVersion')} != {mark.get('packageVersion')}"
+        )
+    if support_packages:
+        for name in SHARED_SOURCE_PACKAGES:
+            support = support_packages.get(name, {})
+            if normalize_repository(support.get("repository")) != normalize_repository(entries[name].get("repository")):
+                raise ValueError(f"{name} source-lock repository disagrees with the support inventory")
+
+
+def validate(data: dict | None = None, lock: dict | None = None) -> dict:
     if data is None:
         data = json.loads(MATRIX.read_text(encoding="utf-8"))
     if data.get("schemaVersion") != 1:
@@ -93,6 +181,7 @@ def validate(data: dict | None = None) -> dict:
         raise ValueError("Runtime candidate flags disagree with package architecture sets")
     if manager_arches != set(arch_names) or cfi_arches != set(arch_names):
         raise ValueError("CFI and Runtime Manager should include every selected feed architecture")
+    validate_cfi_mark_support(data)
     for name, item in packages.items():
         if name != "rill-runtime":
             repository = item.get("repository")
@@ -185,6 +274,27 @@ def validate(data: dict | None = None) -> dict:
             if any(checks[key] != "passed" for key in checks_required):
                 raise ValueError(f"device-runtime-qualified row has incomplete checks: {row}")
             validate_qualified_evidence(row, status, str(row))
+    if all(name in packages for name in SHARED_SOURCE_PACKAGES):
+        # CFI and Mark are default-coupled: every declared release and
+        # architecture of the main package must carry an explicit qualification
+        # row for both packages (even if its status is still pending).
+        actual_set = set(actual_keys)
+        for name in SHARED_SOURCE_PACKAGES:
+            package = packages[name]
+            for release_version in package.get("releaseVersions", []):
+                for arch_name in package.get("architectures", []):
+                    if (name, release_version, arch_name) not in actual_set:
+                        raise ValueError(
+                            f"qualification matrix misses {name} "
+                            f"{release_version}/{arch_name}"
+                        )
+        lock_data = lock
+        if lock_data is None:
+            lock_path = ROOT / "metadata/source-lock.json"
+            if lock_path.is_file():
+                lock_data = json.loads(lock_path.read_text(encoding="utf-8"))
+        if lock_data is not None:
+            validate_shared_package_locks(lock_data.get("packages", {}), packages)
     return data
 
 

@@ -19,7 +19,7 @@ OpenWrt's official package indexes list 36 package architectures for 24.10 and
 so each one can receive meaningful install and upgrade qualification rather
 than relying on an exhaustive but untested architecture list.
 
-| Package architecture | Representative target/subtarget | CFI and manager | PM and Rill Runtime |
+| Package architecture | Representative target/subtarget | CFI, Mark, and manager | PM and Rill Runtime |
 | --- | --- | --- | --- |
 | `x86_64` | `x86/64` | 25.12.6: local build/install evidence; qualification pending | 25.12.6: local build/install evidence; qualification pending |
 | `aarch64_generic` | `armsr/armv8` | Pending | Pending |
@@ -45,19 +45,23 @@ Publishing permits a complete matrix where every supported cell reaches at
 least `build-install-qualified`. This level must never be reported as
 `device-runtime-qualified`; that requires separate runtime evidence.
 
-CFI and the Runtime Manager are architecture-independent package payloads. The
-manager can install or update Rill only where a qualified Runtime package is
-published. PM has a hard Runtime dependency, so it is not published to the MIPS
-feed until that Runtime architecture is built and qualified.
+CFI, its default hard dependency `cloudflare-ip-mark-exec`, and the Runtime
+Manager are architecture-independent package payloads. Mark follows the same
+seven architectures and both release lines as CFI so every published CFI cell
+has a matching Mark package. The manager can install or update Rill only where a
+qualified Runtime package is published. PM has a hard Runtime dependency, so it
+is not published to the MIPS feed until that Runtime architecture is built and
+qualified.
 
 The machine-readable source of this matrix is
 [`../metadata/mainstream-support.json`](../metadata/mainstream-support.json).
-The detailed matrix contains 98 package × release × architecture rows: 94
-supported cells remain pending and 4 explicitly exclude PM/Rill on MIPS across
-the two releases. Two release/architecture combinations now include partial
-local artifact, dependency, signature-test, and clean-install evidence. They
-remain pending because exact-source immutable release proof, production-key
-signature, upgrade, and device-runtime qualification are incomplete. See
+The detailed matrix contains 116 package × release × architecture rows: 111
+pending, 1 device-runtime-qualified (PM on 25.12.6 x86_64), and 4 explicitly
+unsupported PM/Rill cells on MIPS across the two releases. The newly added Mark
+cells for the five additional CFI architectures remain pending; no qualification
+level is inferred from the CFI row or from a successful build. Two
+release/architecture combinations include partial local artifact, dependency,
+signature-test, and clean-install evidence. See
 [`QUALIFICATION-PROGRESS.md`](QUALIFICATION-PROGRESS.md).
 
 ## Evidence

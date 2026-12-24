@@ -554,5 +554,46 @@ class UpdateSourceLockTests(unittest.TestCase):
             apply_update(lock, upstream, support_packages={"luci-app-unlocked": {}})
 
 
+class SharedSourcePackageLockTests(unittest.TestCase):
+    def test_rejects_mismatched_cfi_and_mark_versions_during_refresh(self):
+        support = {
+            "luci-app-cloudflare-ip": {
+                "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
+                "path": "package/luci-app-cloudflare-ip",
+            },
+            "cloudflare-ip-mark-exec": {
+                "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
+                "path": "package/cloudflare-ip-mark",
+            },
+        }
+        lock = {"packages": {
+            "luci-app-cloudflare-ip": dict(support["luci-app-cloudflare-ip"]),
+            "cloudflare-ip-mark-exec": dict(support["cloudflare-ip-mark-exec"]),
+        }}
+        upstream = FakeUpstream()
+        upstream.standard_version = "3.2.1"
+        original_read = upstream.read_version
+
+        def read_version(repository, ref, path, **kwargs):
+            if path == "package/cloudflare-ip-mark":
+                return "9.9.9"
+            return original_read(repository, ref, path, **kwargs)
+
+        upstream.read_version = read_version
+        with self.assertRaisesRegex(ValueError, "same packageVersion"):
+            apply_update(lock, upstream, support_packages=support)
+
+    def test_render_src_lock_lists_every_locked_package(self):
+        lock = json.loads((update_source_lock.ROOT / "metadata/source-lock.json").read_text())
+        rendered = update_source_lock.render_src_lock(lock)
+        for name in lock["packages"]:
+            self.assertIn(f"{name} git ", rendered)
+        cfi_line = next(line for line in rendered.splitlines()
+                        if line.startswith("luci-app-cloudflare-ip "))
+        mark_line = next(line for line in rendered.splitlines()
+                         if line.startswith("cloudflare-ip-mark-exec "))
+        self.assertEqual(cfi_line.split()[3:], mark_line.split()[3:])
+
+
 if __name__ == "__main__":
     unittest.main()

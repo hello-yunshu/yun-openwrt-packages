@@ -40,12 +40,16 @@ git config --global http.version HTTP/1.1   # git.openwrt.org 的 TLS 偶发中�
 ```sh
 cp -a /path/to/luci-app-nginx-manager/.            package/luci-app-nginx-manager/
 cp -a /path/to/luci-app-cloudflare-ip/package/luci-app-cloudflare-ip/. package/luci-app-cloudflare-ip/
+# cloudflare-ip-mark-exec is CFI's default hard dependency; stage its recipe in
+# the same SDK so defconfig can resolve the dependency.
+cp -a /path/to/luci-app-cloudflare-ip/package/cloudflare-ip-mark/. package/cloudflare-ip-mark/
 cp -a /path/to/luci-app-upnp-nat-relay/package/luci-app-upnp-nat-relay/. package/luci-app-upnp-nat-relay/
 ```
 
 ```sh
 echo 'CONFIG_PACKAGE_luci-app-nginx-manager=y'   >> .config
 echo 'CONFIG_PACKAGE_luci-app-cloudflare-ip=y'   >> .config
+echo 'CONFIG_PACKAGE_cloudflare-ip-mark-exec=y' >> .config
 make defconfig </dev/null
 ```
 
@@ -108,12 +112,15 @@ $APK mkndx --allow-untrusted --keys-dir keys \
 > 现状：发布已由 `build.yml` 自动完成，本节仅保留手工流程用于排查与历史复现。
 > 不再需要手工把二进制提交到 `<arch>/`：`pages-artifact` 作业会把最新 apk 发行版镜像到根路径，
 > 仓库里只保留脚本、公钥与元数据。`src.lock` 也不再被流水线读取，现由
-> `metadata/source-lock.json` 作为唯一来源（`src.lock` 仅作可读摘要）。
+> `metadata/source-lock.json` 作为唯一来源（`src.lock` 仅作可读摘要，随
+`update_source_lock.py --write` 重新渲染）。
 
 - [ ] 公钥必须是 **PEM**（`-----BEGIN PUBLIC KEY-----`）；两行 `untrusted comment:` 格式会被判
       `UNTRUSTED signature`
 - [ ] 把 `packages.adb` 与 `*.apk` 放进本仓库 `<arch>/` 目录
-- [ ] 更新 `src.lock`：记录上游 commit 与 `PKG_VERSION` / `PKG_RELEASE`
+- [ ] 更新 `src.lock`：使用 `python3 scripts/update_source_lock.py --write` 从
+      `metadata/source-lock.json` 同步生成，不要单独手工修改；CFI 与
+      `cloudflare-ip-mark-exec` 必须锁定同一 repository / ref / packageVersion
 - [ ] `git add` 后检查没有把 `*.pem` / `*.key` 带进来
 - [ ] 推送后等 GitHub Pages 生效（从 `main` 根目录发布，`.nojekyll` 必须在）
 

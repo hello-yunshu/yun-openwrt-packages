@@ -191,6 +191,49 @@ class AssembleFeedTests(unittest.TestCase):
                 assemble_feed.stage(artifacts, output, packages)
             self.assertFalse(output.exists())
 
+    def test_rejects_cfi_without_mark_dependency_closure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            artifacts = root / "artifacts"
+            artifacts.mkdir()
+            output = root / "candidate"
+            with self.assertRaisesRegex(ValueError, "dependency closure.*cloudflare-ip-mark-exec"):
+                assemble_feed.stage(artifacts, output, {"luci-app-cloudflare-ip"})
+            self.assertFalse(output.exists())
+
+    def test_rejects_cfi_mark_lock_ref_mismatch_before_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            support_dir = root / "metadata"
+            support_dir.mkdir(parents=True)
+            support = json.loads((assemble_feed.ROOT / "metadata/mainstream-support.json").read_text())
+            lock = json.loads((assemble_feed.ROOT / "metadata/source-lock.json").read_text())
+            lock["packages"]["cloudflare-ip-mark-exec"]["ref"] = "e" * 40
+            (support_dir / "mainstream-support.json").write_text(json.dumps(support))
+            (support_dir / "source-lock.json").write_text(json.dumps(lock))
+            artifacts = root / "artifacts"
+            artifacts.mkdir()
+            output = root / "candidate"
+            original_root = assemble_feed.ROOT
+            original_support = assemble_feed.SUPPORT
+            assemble_feed.ROOT = root
+            assemble_feed.SUPPORT = support_dir / "mainstream-support.json"
+            try:
+                with self.assertRaisesRegex(ValueError, "same upstream ref"):
+                    assemble_feed.stage(artifacts, output)
+            finally:
+                assemble_feed.ROOT = original_root
+                assemble_feed.SUPPORT = original_support
+            self.assertFalse(output.exists())
+
+    def test_rejects_mark_missing_cfi_architecture(self):
+        support = json.loads((assemble_feed.ROOT / "metadata/mainstream-support.json").read_text())
+        support["packages"]["cloudflare-ip-mark-exec"]["architectures"].remove("mipsel_24kc")
+        with self.assertRaisesRegex(ValueError, "missing CFI architectures: mipsel_24kc"):
+            assemble_feed.validate_dependency_closure(
+                support, {"luci-app-cloudflare-ip", "cloudflare-ip-mark-exec"}
+            )
+
     def test_partial_candidate_cannot_be_marked_publishable(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
