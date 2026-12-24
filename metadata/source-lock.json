@@ -4,8 +4,8 @@
     "luci-app-nginx-manager": {
       "repository": "https://github.com/hello-yunshu/luci-app-nginx-manager.git",
       "path": ".",
-      "ref": "f4e188ff39b93114f8d93607ab98959e0a28eb93",
-      "packageVersion": "1.8.14",
+      "ref": "14a50ccdb4418b97cd5891e58a8057ef27eb7778",
+      "packageVersion": "1.8.15",
       "state": "locked",
       "track": "release",
       "tracking": "auto"
@@ -13,7 +13,7 @@
     "luci-app-cloudflare-ip": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/luci-app-cloudflare-ip",
-      "ref": "6d67f235a88203ce55eb79ce441385c9b50c97ae",
+      "ref": "36592f0b3220e74a28cc51dfe2d74e013c0f9524",
       "state": "locked",
       "packageVersion": "3.2.1",
       "track": "release",
@@ -22,8 +22,8 @@
     "luci-app-upnp-nat-relay": {
       "repository": "https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git",
       "path": "package/luci-app-upnp-nat-relay",
-      "ref": "90a646010aba24ea25c23c1d13bcfb7b903025a6",
-      "packageVersion": "1.3.17",
+      "ref": "108392a006004b16c8f71ecbcdbe48031fc5d8d1",
+      "packageVersion": "1.3.18",
       "state": "locked",
       "track": "release",
       "tracking": "auto"
@@ -40,16 +40,16 @@
     "luci-app-performance-manager-all": {
       "repository": "https://github.com/hello-yunshu/luci-app-performance-manager.git",
       "path": "package/luci-app-performance-manager-all",
-      "ref": "43a1fa66d9eb52c7258673b2a98bdcb60e6b7b89",
+      "ref": "284c051188e41450ad9628815cae40370e879f7b",
       "state": "locked",
-      "packageVersion": "1.1.3",
+      "packageVersion": "1.1.6",
       "track": "release",
       "tracking": "auto"
     },
     "rill-runtime-manager": {
       "repository": "https://github.com/hello-yunshu/rill-openwrt-packages.git",
       "path": "package/rill-runtime-manager",
-      "ref": "b98cf5cf310c3851ec4f39449b58b6b64d787063",
+      "ref": "fe5cd767f87153daa7b61dde9a41795ab1dbadea",
       "state": "locked",
       "packageVersion": "1.0.0",
       "track": "rill-release",
@@ -77,7 +77,7 @@
     "cloudflare-ip-mark-exec": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/cloudflare-ip-mark",
-      "ref": "6d67f235a88203ce55eb79ce441385c9b50c97ae",
+      "ref": "36592f0b3220e74a28cc51dfe2d74e013c0f9524",
       "state": "locked",
       "packageVersion": "3.2.1",
       "track": "release",
@@ -176,9 +176,9 @@
     "vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/vc100",
-      "ref": "f9f305bee12941db8064ab0a38edcc97816d7d01",
-      "packageVersion": "2026.12.23.025002",
-      "packageRelease": "6",
+      "ref": "e8924e3064e5a5336b7e3c1ce95ddd73a72525de",
+      "packageVersion": "2026.12.23.082926",
+      "packageRelease": "1",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
@@ -187,14 +187,14 @@
     "luci-app-vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/luci-app-vc100",
-      "ref": "f9f305bee12941db8064ab0a38edcc97816d7d01",
+      "ref": "df687b17e6751191bfe79023af3a24f019525eca",
       "packageVersion": "0.1.0",
-      "packageRelease": "18",
+      "packageRelease": "19",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "0.1.0.18"
+      "languagePackageVersion": "0.1.0.19"
     },
     "luci-app-arpbind": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
@@ -256,13 +256,13 @@
   },
   "rillRuntime": {
     "repository": "https://github.com/hello-yunshu/rill-openwrt-packages",
-    "packageCommit": "b98cf5cf310c3851ec4f39449b58b6b64d787063",
-    "releaseTag": "v1.10.0-r4",
-    "releaseId": 491530895,
-    "qualificationSha256": "17cbea75b20d18348974913bc6514afcf21e9e767341a82e6471d1299b8d30c7",
-    "sha256SumsSha256": "0a6a3a150cac0eb3350e659203809c23a353a64c6ebfb88e5d7f8feb97eab740",
+    "packageCommit": "fe5cd767f87153daa7b61dde9a41795ab1dbadea",
+    "releaseTag": "v1.10.0-r5",
+    "releaseId": 495845716,
+    "qualificationSha256": "2dfd9753b19bc82def73e3d17eb64c59b7651e14bdd94a5515d18a2a940acf76",
+    "sha256SumsSha256": "0087fa3ef82b2fb3dd6dbfbed85160f1c6eea8cd93f7cdde2c1111ae53f1b578",
     "state": "locked",
-    "reason": "Stable v1.10.0-r4 release verified automatically from its immutable qualification manifest.",
+    "reason": "Stable v1.10.0-r5 release verified automatically from its immutable qualification manifest.",
     "packageVersion": "1.10.0",
     "channel": "stable",
     "track": "rill-release",
