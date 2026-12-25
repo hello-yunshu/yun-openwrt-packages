@@ -22,6 +22,15 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def require_qualified_targets(expected: set, actual: set) -> None:
+    """All matrix targets must be qualified; extra immutable rows are allowed."""
+    missing = expected - actual
+    if missing:
+        raise ValueError(
+            f"Stable qualification is missing selected matrix targets: missing={sorted(missing)}, extra={sorted(actual-expected)}"
+        )
+
+
 def verify(directory: Path, tag: str, release_id: str, qualification_sha256: str,
            sums_sha256: str, source_commit: str) -> dict:
     for name, value, pattern in (
@@ -80,8 +89,11 @@ def verify(directory: Path, tag: str, release_id: str, qualification_sha256: str
             raise ValueError(f"Stable package asset is missing or differs from qualification: {artifact}")
         if row.get("qualificationState") != "PASS" or row.get("binary") != "/usr/bin/rill-runtime":
             raise ValueError(f"Stable target is not qualified: {identity}")
-    if actual != expected:
-        raise ValueError(f"Stable qualification targets differ from selected matrix: missing={sorted(expected-actual)}, extra={sorted(actual-expected)}")
+    # Qualification is immutable and may cover newer OpenWrt point releases
+    # (for example 25.12.7) before the feed matrix promotes those releases.
+    # Every selected matrix target must be qualified, while extra qualified
+    # targets are verified above but are not published by this matrix.
+    require_qualified_targets(expected, actual)
 
     sums = {}
     for line in sums_file.read_text(encoding="utf-8").splitlines():

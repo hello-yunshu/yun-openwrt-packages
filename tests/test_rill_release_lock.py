@@ -27,6 +27,20 @@ class RillReleaseLockTests(unittest.TestCase):
                     Path(tmp), "v1.5.6-r1", "1234", "0" * 64, "1" * 64, "a" * 40
                 )
 
+    def test_accepts_extra_qualified_targets_beyond_selected_matrix(self):
+        selected = {("24.10.8", "x86", "64", "x86_64", "ipk")}
+        qualified = selected | {("25.12.7", "x86", "64", "x86_64", "apk")}
+        verify_rill_release.require_qualified_targets(selected, qualified)
+
+    def test_rejects_missing_selected_matrix_target(self):
+        selected = {
+            ("24.10.8", "x86", "64", "x86_64", "ipk"),
+            ("25.12.7", "x86", "64", "x86_64", "apk"),
+        }
+        qualified = {("24.10.8", "x86", "64", "x86_64", "ipk")}
+        with self.assertRaisesRegex(ValueError, "missing selected matrix targets"):
+            verify_rill_release.require_qualified_targets(selected, qualified)
+
 
 if __name__ == "__main__":
     unittest.main()

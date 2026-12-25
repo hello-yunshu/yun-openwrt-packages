@@ -351,6 +351,13 @@ jobs:
             cp "package/$PKG_NAME/package-version.mk" package-version.mk
             cp "package/$PKG_NAME/VERSION" VERSION
           fi
+          if [ -f /tmp/pkg-src/VERSION ]; then
+            # Some recipes (for example luci-app-upnp-nat-relay) resolve
+            # ../../VERSION relative to their package Makefile, which maps to
+            # the SDK root VERSION file. Stage the immutable upstream version
+            # without relying on a literal include line.
+            cp /tmp/pkg-src/VERSION VERSION
+          fi
           if [[ "$PKG_NAME" == "luci-app-cloudflare-ip" ]]; then
             # cloudflare-ip-mark-exec is a default hard dependency of CFI.
             # Its package metadata must be visible in the SDK so make defconfig
