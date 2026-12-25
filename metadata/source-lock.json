@@ -119,8 +119,8 @@
     "flowcone": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/FlowCone/openwrt/flowcone",
-      "ref": "8e7da0f29f83373d0b59b7b68bb1edb81ddbf2a6",
-      "packageVersion": "0.2.9",
+      "ref": "79a49fba009a5e3e97238cfeabaa91de1f0a3019",
+      "packageVersion": "0.2.10",
       "packageRelease": "1",
       "state": "locked",
       "track": "head",
