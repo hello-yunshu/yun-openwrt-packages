@@ -70,11 +70,11 @@ jobs:
           changed=false
           if [ "$GITHUB_REF" = refs/heads/main ]; then
             python3 scripts/update_source_lock.py --write | tee "$RUNNER_TEMP/update.json"
-            if ! git diff --quiet -- metadata/source-lock.json metadata/mainstream-support.json; then
+            if ! git diff --quiet -- metadata/source-lock.json metadata/mainstream-support.json src.lock; then
               python3 -m unittest discover -s tests -p 'test_*.py'
               git config user.name 'github-actions[bot]'
               git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-              git add metadata/source-lock.json metadata/mainstream-support.json
+              git add metadata/source-lock.json metadata/mainstream-support.json src.lock
               git commit -m 'chore(feed): track latest upstream sources'
               for attempt in 1 2 3; do
                 if git push origin HEAD:main; then
@@ -85,7 +85,7 @@ jobs:
                   exit 1
                 fi
                 git fetch -q origin main
-                git rebase -q origin/main
+                git rebase -q --autostash origin/main
               done
               sha=$(git rev-parse HEAD)
               changed=true
