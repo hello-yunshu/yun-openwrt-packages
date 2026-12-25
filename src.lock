@@ -6,13 +6,13 @@
 # 格式：<包名> <来源类型> <仓库 URL> <commit SHA> <packageVersion>
 
 bandix git https://github.com/QiuSimons/OpenWrt-Add.git 52b864550e3c27a239d156984ef78b613ed95b92 0.12.12
-cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git b956195786df36e066c62db661f7b2348c0e5f1d 3.2.1
+cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 98504345290ef7ff5729cbdab343b859b4591d8b 3.2.1
 flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 79a49fba009a5e3e97238cfeabaa91de1f0a3019 0.2.10
 kmod-tcp-bbr3 git https://github.com/QiuSimons/OpenWrt-Add.git 53c4dc523bbb34279e70504df502e7fa6ec6d00a 1.0.0
 luci-app-arpbind git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563dbcc8fb04d87bde91a8a0a3251 26.300.26350~285881d
 luci-app-aurora-config git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563dbcc8fb04d87bde91a8a0a3251 1.2.5
 luci-app-bandix git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563dbcc8fb04d87bde91a8a0a3251 0.12.12
-luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git b956195786df36e066c62db661f7b2348c0e5f1d 3.2.1
+luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 98504345290ef7ff5729cbdab343b859b4591d8b 3.2.1
 luci-app-flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 1552e1ec2c1adb52dfccb155afa4f507c80159a7 26.348.30763~1552e1e
 luci-app-mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 1.7.15
 luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git 85ea8f061071698c12bcfaaa1c534cdf00b154de 1.8.15
