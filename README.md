@@ -23,11 +23,11 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 25 个软件包 · 源锁 `aeb15bd3` · [构建 51995683427](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/51995683427)
+> **已发布** · 25 个软件包 · 源锁 `4cb90ed0` · [构建 52017831469](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52017831469)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
-| [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx 站点、证书与日志管理 | 1.9.0 | 24.10 / 25.12 / 25.12 · 7 种架构 |
+| [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx 站点、证书与日志管理 | 1.9.1 | 24.10 / 25.12 / 25.12 · 7 种架构 |
 | [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP 测速优选与节点更新 | 3.2.1 | 24.10 / 25.12 / 25.12 · 7 种架构 |
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | 下游 UPnP 映射中继到上游 | 1.3.18 | 24.10 / 25.12 / 25.12 · 7 种架构 |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | 第三方 Clash / Mihomo LuCI 插件 | 0.48.002 | 24.10 / 25.12 / 25.12 · 7 种架构 |
