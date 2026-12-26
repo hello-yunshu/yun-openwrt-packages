@@ -4,8 +4,8 @@
     "luci-app-nginx-manager": {
       "repository": "https://github.com/hello-yunshu/luci-app-nginx-manager.git",
       "path": ".",
-      "ref": "55bc18380630902742be0a9049626fc4fcbefecb",
-      "packageVersion": "1.8.15",
+      "ref": "d68965a3caa213e494713093e43ae3bfd3f1e795",
+      "packageVersion": "1.9.0",
       "state": "locked",
       "track": "release",
       "tracking": "auto"
