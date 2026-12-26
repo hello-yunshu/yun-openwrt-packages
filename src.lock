@@ -15,7 +15,7 @@ luci-app-bandix git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563d
 luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 3eaa0d8e83b88f39e08c3d8c7bdb6c5f3cea5b83 3.2.1
 luci-app-flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 1552e1ec2c1adb52dfccb155afa4f507c80159a7 26.348.30763~1552e1e
 luci-app-mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 1.7.15
-luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git a30b05b76faefa504367a34a0f3ab04244bd86ab 1.9.0
+luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git 9eca5669b078582a29f9b56201b62463a7132805 1.9.1
 luci-app-openclash git https://github.com/vernesong/OpenClash.git e553e82e01c697aefbe1555261a503f425e00ccd 0.48.002
 luci-app-performance-manager-all git https://github.com/hello-yunshu/luci-app-performance-manager.git 284c051188e41450ad9628815cae40370e879f7b 1.1.6
 luci-app-ramfree git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563dbcc8fb04d87bde91a8a0a3251 26.300.26350~285881d
