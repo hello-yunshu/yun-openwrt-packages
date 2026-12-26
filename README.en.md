@@ -23,11 +23,11 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 25 packages · source lock `3e046192` · [build 51910965714](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/51910965714)
+> **Published** · 25 packages · source lock `4bf439b2` · [build 51926568515](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/51926568515)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
-| [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx sites, certificates, and logs | 1.8.15 | 24.10 / 25.12 / 25.12 · 7 archs |
+| [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx sites, certificates, and logs | 1.9.0 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP speed tests and endpoint updates | 3.2.1 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | Relays downstream UPnP mappings upstream | 1.3.18 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | Third-party Clash / Mihomo LuCI app | 0.48.002 | 24.10 / 25.12 / 25.12 · 7 archs |
