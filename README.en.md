@@ -23,12 +23,12 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 25 packages · source lock `d689a0ba` · [build 52065152105](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52065152105)
+> **Published** · 25 packages · source lock `5b20442f` · [build 52069120367](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52069120367)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
 | [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx sites, certificates, and logs | 1.9.1 | 24.10 / 25.12 / 25.12 · 7 archs |
-| [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP speed tests and endpoint updates | 3.2.1 | 24.10 / 25.12 / 25.12 · 7 archs |
+| [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP speed tests and endpoint updates | 3.2.2 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | Relays downstream UPnP mappings upstream | 1.3.18 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | Third-party Clash / Mihomo LuCI app | 0.48.002 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.7 | 24.10 / 25.12 / 25.12 · 6 archs |
@@ -36,7 +36,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Manages Rill Runtime packages | 1.0.0 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS routing and forwarding core | 5.3.4.1-r15 | 25.12 / 25.12 · 2 archs |
 | [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | LuCI interface for mosdns | 1.7.15.3 | 25.12 / 25.12 · 2 archs |
-| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | CFI default hard dependency: Mark capability executor | 3.2.1 | 24.10 / 25.12 / 25.12 · 7 archs |
+| [cloudflare-ip-mark-exec](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | CFI default hard dependency: Mark capability executor | 3.2.2 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [kmod-tcp-bbr3](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0.0 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [vmlinux-btf](https://github.com/QiuSimons/OpenWrt-Add) | — | 6.12.122 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [system-addon](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0 | 24.10 / 25.12 / 25.12 · 1 archs |
