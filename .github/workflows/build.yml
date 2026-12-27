@@ -382,25 +382,33 @@ jobs:
           fi
           if [[ "$PKG_NAME" == "luci-app-performance-manager-all" ]]; then
             # The single user package Makefile consumes source files from the
-            # old repository layout. Stage those data directories only; do
-            # not copy any split-package Makefile or build recipe.
-            mkdir -p package/luci-app-performance-manager package/performance-manager/files package/performance-manager-rill/files
+            # repository's data directories (Core, LuCI, Rill glue and the
+            # loopback endpoint). Stage those data directories only; do not
+            # copy any legacy split-package Makefile or build recipe.
+            mkdir -p package/luci-app-performance-manager \
+              package/performance-manager/files \
+              package/performance-manager-rill/files \
+              package/performance-manager-loopback-endpoint/files
             for subtree in htdocs po root; do
               test -d "/tmp/pkg-src/package/luci-app-performance-manager/$subtree"
               cp -a "/tmp/pkg-src/package/luci-app-performance-manager/$subtree" package/luci-app-performance-manager/
             done
             cp -a /tmp/pkg-src/package/performance-manager/files/. package/performance-manager/files/
             cp -a /tmp/pkg-src/package/performance-manager-rill/files/. package/performance-manager-rill/files/
+            cp -a /tmp/pkg-src/package/performance-manager-loopback-endpoint/files/. package/performance-manager-loopback-endpoint/files/
             test ! -e package/luci-app-performance-manager/Makefile
             test ! -e package/performance-manager/Makefile
             test ! -e package/performance-manager-rill/Makefile
+            test ! -e package/performance-manager-loopback-endpoint/Makefile
             for required in \
               package/luci-app-performance-manager/po/zh_Hans/performance-manager.po \
               package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js \
               package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json \
               package/performance-manager/files/etc/init.d/performance-manager \
               package/performance-manager/files/usr/sbin/performance-manager.uc \
-              package/performance-manager-rill/files/lib/upgrade/keep.d/performance-manager-rill; do
+              package/performance-manager-rill/files/lib/upgrade/keep.d/performance-manager-rill \
+              package/performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint \
+              package/performance-manager-loopback-endpoint/files/usr/libexec/performance-manager-loopback/pm_companion_agent.py; do
               test -f "$required"
             done
           fi
