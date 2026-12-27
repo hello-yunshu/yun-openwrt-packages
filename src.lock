@@ -22,7 +22,7 @@ luci-app-ramfree git https://github.com/QiuSimons/OpenWrt-Add.git 285881de166563
 luci-app-upnp-nat-relay git https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git 108392a006004b16c8f71ecbcdbe48031fc5d8d1 1.3.18
 luci-app-vc100 git https://github.com/QiuSimons/OpenWrt-Add.git df687b17e6751191bfe79023af3a24f019525eca 0.1.0
 luci-theme-aurora git https://github.com/QiuSimons/OpenWrt-Add.git 1819bb3d34d03a7127f9a03a882cdb256b3cfffb 1.4.4
-luci-theme-vantage git https://github.com/QiuSimons/OpenWrt-Add.git 71ab2bec5afeb5cb3db6bec1aade72bfb86528fd 1.4.1
+luci-theme-vantage git https://github.com/QiuSimons/OpenWrt-Add.git df9273f3eb515ebba3ef48d5738f81e7a750e30e 1.4.1
 mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 5.3.4
 nat6 git https://github.com/QiuSimons/OpenWrt-Add.git 42d0d3dec621065df8000f0a24cb3063911760bd 1.0.0
 rill-runtime-manager git https://github.com/hello-yunshu/rill-openwrt-packages.git fe5cd767f87153daa7b61dde9a41795ab1dbadea 1.0.0
