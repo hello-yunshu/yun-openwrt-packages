@@ -145,7 +145,12 @@ class QualificationLevelTests(unittest.TestCase):
         selected_before = set(self.data["packages"])
         _, _, baseline = assembler.qualification_summary(self.data, selected_before)
         release_count = len(self.data["releases"])
-        arch_count = len(self.data["architectures"])
+        total_cells = sum(
+            1
+            for release in self.data["releases"]
+            for arch in self.data["architectures"]
+            if validator.arch_covers_release(arch, release["version"])
+        )
         self.data["packages"]["luci-app-brand-new"] = {
             "repository": "https://github.com/hello-yunshu/luci-app-brand-new.git",
             "path": "package/luci-app-brand-new",
@@ -158,10 +163,12 @@ class QualificationLevelTests(unittest.TestCase):
         levels, pending, counts = assembler.qualification_summary(self.data, selected)
         new_cells = [row for row in levels if row["package"] == "luci-app-brand-new"]
         self.assertEqual({row["level"] for row in new_cells}, {"pending", "unsupported"})
+        self.assertEqual(len(new_cells), total_cells)
         self.assertEqual(len([row for row in new_cells if row["level"] == "unsupported"]),
-                         (arch_count - 1) * release_count)
+                         total_cells - release_count)
         self.assertEqual(counts["pending"], baseline["pending"] + release_count)
-        self.assertEqual(counts["unsupported"], baseline["unsupported"] + (arch_count - 1) * release_count)
+        self.assertEqual(counts["unsupported"],
+                         baseline["unsupported"] + total_cells - release_count)
         self.assertEqual(len([row for row in pending if row["package"] == "luci-app-brand-new"]),
                          release_count)
 

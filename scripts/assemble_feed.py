@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = ROOT / "metadata/mainstream-support.json"
 QUALIFICATION_LEVELS = {"build-verified", "build-install-qualified", "device-runtime-qualified"}
 sys.path.insert(0, str(ROOT / "scripts"))
-from validate_mainstream_support import covers_release, validate as validate_support_matrix
+from validate_mainstream_support import arch_covers_release, covers_release, validate as validate_support_matrix
 from package_versions import effective_package_version
 
 
@@ -55,6 +55,7 @@ def expected_files(selected_packages: set[str] | None = None) -> dict[tuple[str,
     if selected_packages is not None:
         validate_dependency_closure(data, selected_packages)
     validate_support_matrix(data)
+    arch_by_name = {arch["packageArch"]: arch for arch in data["architectures"]}
     result: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for package_name, package in data["packages"].items():
         if selected_packages is not None and package_name not in selected_packages:
@@ -64,6 +65,8 @@ def expected_files(selected_packages: set[str] | None = None) -> dict[tuple[str,
                 continue
             extension = ".ipk" if release["packageFormat"] == "ipk" else ".apk"
             for arch in package["architectures"]:
+                if not arch_covers_release(arch_by_name[arch], release["version"]):
+                    continue
                 result.setdefault((release["version"], arch), []).append((package_name, extension))
     return result
 
@@ -73,7 +76,8 @@ def qualification_summary(data: dict, selected: set[str],
                           ) -> tuple[list[dict], list[dict], dict[str, int]]:
     levels = []
     unqualified = []
-    arch_names = {arch["packageArch"] for arch in data["architectures"]}
+    arch_by_name = {arch["packageArch"]: arch for arch in data["architectures"]}
+    arch_names = set(arch_by_name)
     release_names = {release["version"] for release in data["releases"]}
     expected_keys = {
         (package, release, arch)
@@ -81,6 +85,7 @@ def qualification_summary(data: dict, selected: set[str],
         for release in release_names
         for arch in arch_names
         if covers_release(data["packages"][package], release)
+        and arch_covers_release(arch_by_name[arch], release)
     }
     rows = [row for row in data.get("qualificationMatrix", []) if row.get("package") in selected]
     recorded = {
@@ -107,7 +112,10 @@ def qualification_summary(data: dict, selected: set[str],
             # cell from the package's declared architectures instead of failing
             # the whole feed: excluded arches are unsupported and the rest stay
             # pending until this run or a later qualification record covers them.
-            supported = arch in set(data["packages"][package]["architectures"])
+            supported = (
+                arch in set(data["packages"][package]["architectures"])
+                and arch_covers_release(arch_by_name[arch], release)
+            )
             level = "pending" if supported else "unsupported"
             if supported and (package, release, arch) in verified_cells:
                 level = "build-verified"

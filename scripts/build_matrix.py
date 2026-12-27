@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = ROOT / "metadata/mainstream-support.json"
 SOURCE_LOCK = ROOT / "metadata/source-lock.json"
 sys.path.insert(0, str(ROOT / "scripts"))
-from validate_mainstream_support import covers_release, validate_shared_package_locks
+from validate_mainstream_support import arch_covers_release, covers_release, validate_shared_package_locks
 from package_versions import effective_package_version
 
 
@@ -140,6 +140,8 @@ def generate(scope: str = "all-required", packages_filter: set[str] | None = Non
                 package_arch = arch["packageArch"]
                 if package_arch not in allowed_arches:
                     continue
+                if not arch_covers_release(arch, release["version"]):
+                    continue
                 target = arch["targets"][0]
                 source_lock = lock.get("rillRuntime", {}) if package_name == "rill-runtime" else package_locks[package_name]
                 source_version = source_lock.get("packageVersion", "")
@@ -259,7 +261,14 @@ def main() -> int:
         data = load_matrix()
         all_rows = 0
         for package in data["packages"].values():
-            all_rows += len(data["releases"]) * len(package["architectures"])
+            for release in data["releases"]:
+                if not covers_release(package, release["version"]):
+                    continue
+                all_rows += sum(
+                    1 for arch in data["architectures"]
+                    if arch["packageArch"] in package["architectures"]
+                    and arch_covers_release(arch, release["version"])
+                )
         locked_rows = len(generate("available-only"))
         print(json.dumps({
             "proposedBuildRows": all_rows,

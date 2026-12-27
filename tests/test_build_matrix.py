@@ -186,7 +186,11 @@ class BuildMatrixTests(unittest.TestCase):
             package = support["packages"][name]
             for release in support["releases"]:
                 if build_matrix.covers_release(package, release["version"]):
-                    expected_rows += len(package["architectures"])
+                    expected_rows += sum(
+                        1 for arch in support["architectures"]
+                        if arch["packageArch"] in package["architectures"]
+                        and build_matrix.arch_covers_release(arch, release["version"])
+                    )
         self.assertEqual(len(rows), expected_rows)
         self.assertEqual(
             len(build_matrix.index_matrix("available-only")),
@@ -205,6 +209,27 @@ class BuildMatrixTests(unittest.TestCase):
     def test_runtime_rows_are_imports_from_qualified_release_assets(self):
         data = build_matrix.load_matrix()
         self.assertEqual(len(data["packages"]["rill-runtime"]["architectures"]), 6)
+
+    def test_light_tier_architectures_exclude_rill_and_heavy_packages(self):
+        data = build_matrix.load_matrix()
+        light = {arch["packageArch"] for arch in data["architectures"] if arch.get("tier") == "light"}
+        self.assertIn("mipsel_24kc", light)
+        self.assertIn("arm_cortex-a15_neon-vfpv4", light)
+        self.assertIn("arm_cortex-a9", light)
+        self.assertIn("arm_cortex-a9_vfpv3-d16", light)
+        self.assertIn("mips_24kc", light)
+        for package in ("luci-app-performance-manager-all", "rill-runtime", "mosdns", "luci-app-mosdns"):
+            self.assertEqual(set(data["packages"][package]["architectures"]) & light, set(), package)
+        for package in ("luci-app-cloudflare-ip", "cloudflare-ip-mark-exec", "luci-app-nginx-manager",
+                        "luci-app-upnp-nat-relay", "luci-app-openclash", "rill-runtime-manager"):
+            self.assertTrue(light <= set(data["packages"][package]["architectures"]), package)
+
+    def test_new_architectures_are_scoped_to_25_12_release_series(self):
+        rows = build_matrix.generate("available-only")
+        new_arches = {"arm_cortex-a15_neon-vfpv4", "arm_cortex-a9", "arm_cortex-a9_vfpv3-d16", "mips_24kc"}
+        versions = {row["openwrtVersion"] for row in rows if row["packageArch"] in new_arches}
+        self.assertTrue(versions)
+        self.assertTrue(all(version.startswith("25.12.") for version in versions), versions)
 
     def test_new_support_package_is_built_without_script_changes(self):
         support = build_matrix.load_matrix()

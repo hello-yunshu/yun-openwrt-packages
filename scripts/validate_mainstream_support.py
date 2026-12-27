@@ -44,6 +44,16 @@ def covers_release(package: dict, release_version: str) -> bool:
     return not declared or release_series(release_version) in declared
 
 
+def arch_covers_release(arch: dict, release_version: str) -> bool:
+    """Whether a package architecture is published for an OpenWrt release.
+
+    Newer architectures may be scoped to a release series (for example only
+    25.12 while 24.10 is already past its maintenance window).
+    """
+    declared = arch.get("releaseSeries")
+    return not declared or release_series(release_version) in declared
+
+
 SHARED_SOURCE_PACKAGES = ("luci-app-cloudflare-ip", "cloudflare-ip-mark-exec")
 REQUIRED_SHARED_ARCHITECTURES = {
     "x86_64",
@@ -53,7 +63,12 @@ REQUIRED_SHARED_ARCHITECTURES = {
     "aarch64_cortex-a76",
     "arm_cortex-a7_neon-vfpv4",
     "mipsel_24kc",
+    "arm_cortex-a15_neon-vfpv4",
+    "arm_cortex-a9",
+    "arm_cortex-a9_vfpv3-d16",
+    "mips_24kc",
 }
+ARCHITECTURE_TIERS = {"full", "light"}
 
 
 def normalize_repository(value: object) -> str:
@@ -165,10 +180,31 @@ def validate(data: dict | None = None, lock: dict | None = None) -> dict:
         "aarch64_cortex-a76",
         "arm_cortex-a7_neon-vfpv4",
         "mipsel_24kc",
+        "arm_cortex-a15_neon-vfpv4",
+        "arm_cortex-a9",
+        "arm_cortex-a9_vfpv3-d16",
+        "mips_24kc",
     }:
         raise ValueError("mainstream architecture inventory changed without review")
     if any(not item.get("targets") for item in architectures):
         raise ValueError("architecture lacks official target/subtarget mapping")
+    available_series = {release_series(version) for version in releases}
+    for item in architectures:
+        tier = item.get("tier")
+        if tier not in ARCHITECTURE_TIERS:
+            raise ValueError(f"architecture {item.get('packageArch')} must declare tier full or light")
+        if tier == "full" and not item.get("rillRuntimeCandidate"):
+            raise ValueError(f"full tier architecture {item.get('packageArch')} must be a Rill Runtime candidate")
+        if tier == "light" and item.get("rillRuntimeCandidate"):
+            raise ValueError(f"light tier architecture {item.get('packageArch')} cannot be a Rill Runtime candidate")
+        release_series_declared = item.get("releaseSeries")
+        if release_series_declared is not None and (
+            not isinstance(release_series_declared, list)
+            or not release_series_declared
+            or len(set(release_series_declared)) != len(release_series_declared)
+            or not set(release_series_declared) <= available_series
+        ):
+            raise ValueError(f"architecture {item.get('packageArch')} has an invalid releaseSeries")
 
     packages = data.get("packages", {})
     runtime_arches = set(packages["rill-runtime"]["architectures"])
@@ -222,12 +258,15 @@ def validate(data: dict | None = None, lock: dict | None = None) -> dict:
 
     # The package/release/architecture Cartesian matrix is the qualification
     # record, not a claim inferred from merely having an index directory.
+    arch_by_name = {item["packageArch"]: item for item in architectures}
+    release_by_name = {item["version"]: item for item in data["releases"]}
     matrix = data.get("qualificationMatrix", [])
     expected_keys = {
         (package_name, release["version"], arch_name)
         for package_name, package in packages.items()
         for release in data["releases"]
         for arch_name in arch_names
+        if arch_covers_release(arch_by_name[arch_name], release["version"])
     }
     actual_keys = [
         (row.get("package"), row.get("openwrtVersion"), row.get("packageArch"))
@@ -238,8 +277,6 @@ def validate(data: dict | None = None, lock: dict | None = None) -> dict:
     extra = sorted(set(actual_keys) - expected_keys)
     if extra:
         raise ValueError(f"qualification matrix rows are outside the declared inventory: {extra}")
-    arch_by_name = {item["packageArch"]: item for item in architectures}
-    release_by_name = {item["version"]: item for item in data["releases"]}
     checks_required = ("build", "dependencyResolution", "signature", "cleanInstall", "upgrade", "runtime")
     for row in matrix:
         package = packages[row["package"]]
@@ -250,7 +287,10 @@ def validate(data: dict | None = None, lock: dict | None = None) -> dict:
             raise ValueError(f"wrong package format in matrix row: {row}")
         if row.get("target") != target["target"] or row.get("subtarget") != target["subtarget"]:
             raise ValueError(f"wrong target identity in matrix row: {row}")
-        supports_arch = row["packageArch"] in package["architectures"]
+        supports_arch = (
+            row["packageArch"] in package["architectures"]
+            and arch_covers_release(arch, row["openwrtVersion"])
+        )
         status = row.get("status")
         allowed_statuses = {"pending", "unsupported", *QUALIFICATION_LEVELS}
         if status not in allowed_statuses:
@@ -283,6 +323,8 @@ def validate(data: dict | None = None, lock: dict | None = None) -> dict:
             package = packages[name]
             for release_version in package.get("releaseVersions", []):
                 for arch_name in package.get("architectures", []):
+                    if not arch_covers_release(arch_by_name[arch_name], release_version):
+                        continue
                     if (name, release_version, arch_name) not in actual_set:
                         raise ValueError(
                             f"qualification matrix misses {name} "

@@ -15,19 +15,33 @@ release directory was present. Treat 24.10.8 as a compatibility target and
 recheck the official index before any future package release.
 
 OpenWrt's official package indexes list 36 package architectures for 24.10 and
-35 for 25.12. The Yun feed deliberately starts with seven common architectures,
-so each one can receive meaningful install and upgrade qualification rather
-than relying on an exhaustive but untested architecture list.
+35 for 25.12. The Yun feed deliberately selects common architectures in two
+tiers so each one can receive meaningful install and upgrade qualification
+rather than relying on an exhaustive but untested architecture list.
 
-| Package architecture | Representative target/subtarget | CFI, Mark, and manager | PM and Rill Runtime |
-| --- | --- | --- | --- |
-| `x86_64` | `x86/64` | 25.12.6: local build/install evidence; qualification pending | 25.12.6: local build/install evidence; qualification pending |
-| `aarch64_generic` | `armsr/armv8` | Pending | Pending |
-| `aarch64_cortex-a53` | `mediatek/filogic` | Pending | Pending |
-| `aarch64_cortex-a72` | `bcm27xx/bcm2711` | Pending | Pending |
-| `aarch64_cortex-a76` | `bcm27xx/bcm2712` | Pending | Pending |
-| `arm_cortex-a7_neon-vfpv4` | `ipq40xx/generic` | 24.10.8: local build/install evidence; qualification pending | 24.10.8: local build/install evidence; qualification pending |
-| `mipsel_24kc` | `ramips/mt7621` | Pending | Not supported yet: Runtime Rust standard library and end-to-end ABI qualification are not in place |
+| Package architecture | Tier | Release series | Representative target/subtarget | CFI, Mark, and manager | PM and Rill Runtime |
+| --- | --- | --- | --- | --- | --- |
+| `x86_64` | full | all | `x86/64` | 25.12.6: local build/install evidence; qualification pending | 25.12.6: local build/install evidence; qualification pending |
+| `aarch64_generic` | full | all | `armsr/armv8` | Pending | Pending |
+| `aarch64_cortex-a53` | full | all | `mediatek/filogic` | Pending | Pending |
+| `aarch64_cortex-a72` | full | all | `bcm27xx/bcm2711` | Pending | Pending |
+| `aarch64_cortex-a76` | full | all | `bcm27xx/bcm2712` | Pending | Pending |
+| `arm_cortex-a7_neon-vfpv4` | full | all | `ipq40xx/generic` | 24.10.8: local build/install evidence; qualification pending | 24.10.8: local build/install evidence; qualification pending |
+| `arm_cortex-a15_neon-vfpv4` | light | 25.12 | `ipq806x/generic` | Pending | Not supported (light tier) |
+| `arm_cortex-a9` | light | 25.12 | `bcm53xx/generic` | Pending | Not supported (light tier) |
+| `arm_cortex-a9_vfpv3-d16` | light | 25.12 | `mvebu/cortexa9` | Pending | Not supported (light tier) |
+| `mips_24kc` | light | 25.12 | `ath79/generic` | Pending | Not supported (light tier) |
+| `mipsel_24kc` | light | all | `ramips/mt7621` | Pending | Not supported yet: Runtime Rust standard library and end-to-end ABI qualification are not in place |
+
+**Tiers.** `full` architectures publish the complete feed, including PM and
+Rill Runtime. `light` architectures publish only the lightweight,
+non-Rust package set: `luci-app-cloudflare-ip`, `cloudflare-ip-mark-exec`,
+`luci-app-nginx-manager`, `luci-app-upnp-nat-relay`, `luci-app-openclash`,
+and `rill-runtime-manager`. PM, Rill Runtime, mosdns, and OpenWrt-Add
+packages are intentionally excluded from light architectures. New
+architectures added in this round (`arm_cortex-a15_neon-vfpv4`,
+`arm_cortex-a9`, `arm_cortex-a9_vfpv3-d16`, `mips_24kc`) are `light` and scoped
+to the 25.12 release series; 24.10 is already near its announced end of life.
 
 ## Qualification levels
 
@@ -47,21 +61,21 @@ least `build-install-qualified`. This level must never be reported as
 
 CFI, its default hard dependency `cloudflare-ip-mark-exec`, and the Runtime
 Manager are architecture-independent package payloads. Mark follows the same
-seven architectures and both release lines as CFI so every published CFI cell
-has a matching Mark package. The manager can install or update Rill only where a
-qualified Runtime package is published. PM has a hard Runtime dependency, so it
-is not published to the MIPS feed until that Runtime architecture is built and
-qualified.
+eleven architectures and applicable release lines as CFI so every published CFI
+cell has a matching Mark package. The manager can install or update Rill only
+where a qualified Runtime package is published. PM has a hard Runtime
+dependency, so it is not published to light architectures or the MIPS feed
+until a qualified Runtime architecture exists.
 
 The machine-readable source of this matrix is
 [`../metadata/mainstream-support.json`](../metadata/mainstream-support.json).
-The detailed matrix contains 116 package × release × architecture rows: 111
+The detailed matrix contains 142 package × release × architecture rows: 137
 pending, 1 device-runtime-qualified (PM on 25.12.6 x86_64), and 4 explicitly
-unsupported PM/Rill cells on MIPS across the two releases. The newly added Mark
-cells for the five additional CFI architectures remain pending; no qualification
-level is inferred from the CFI row or from a successful build. Two
-release/architecture combinations include partial local artifact, dependency,
-signature-test, and clean-install evidence. See
+unsupported PM/Rill cells on MIPS across the two releases. The newly added
+light-architecture cells and the new mosdns `aarch64_cortex-a53` cells remain
+pending; no qualification level is inferred from a CFI row or from a successful
+build. Two release/architecture combinations include partial local artifact,
+dependency, signature-test, and clean-install evidence. See
 [`QUALIFICATION-PROGRESS.md`](QUALIFICATION-PROGRESS.md).
 
 ## Evidence
@@ -80,8 +94,9 @@ signature-test, and clean-install evidence. See
 - Each representative target is cross-checked against the corresponding
   release's `profiles.json` and official SDK archive in its target directory.
 - The Rill Runtime target registry is checked against the same six native
-  targets for both releases; `mipsel_24kc` remains outside that registry until
-  the Rust standard library and runtime ABI can be qualified.
+  targets for both releases; all `light` tier architectures (including
+  `mipsel_24kc` and the four new architectures) remain outside that registry
+  until their Rust standard library and runtime ABI can be qualified.
 - OpenWrt's branch-specific [`rust-values.mk` for 24.10](https://github.com/openwrt/packages/blob/openwrt-24.10/lang/rust/rust-values.mk)
   and [`rust-values.mk` for 25.12](https://github.com/openwrt/packages/blob/openwrt-25.12/lang/rust/rust-values.mk)
   define target triples used by the native package toolchain. A Rust target

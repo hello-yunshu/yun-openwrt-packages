@@ -21,7 +21,7 @@ class CfiMarkSupportTests(unittest.TestCase):
     def test_valid_matrix_passes(self):
         validator.validate(copy.deepcopy(self.data), copy.deepcopy(self.lock))
 
-    def test_mark_architectures_must_match_seven_arch_matrix(self):
+    def test_mark_architectures_must_match_supported_arch_matrix(self):
         data = copy.deepcopy(self.data)
         data["packages"]["cloudflare-ip-mark-exec"]["architectures"].remove("mipsel_24kc")
         self.assert_invalid(data)

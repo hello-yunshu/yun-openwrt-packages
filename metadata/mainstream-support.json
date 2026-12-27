@@ -51,7 +51,8 @@
         }
       ],
       "rustTarget": "x86_64-unknown-linux-musl",
-      "rillRuntimeCandidate": true
+      "rillRuntimeCandidate": true,
+      "tier": "full"
     },
     {
       "packageArch": "aarch64_generic",
@@ -64,7 +65,8 @@
         }
       ],
       "rustTarget": "aarch64-unknown-linux-musl",
-      "rillRuntimeCandidate": true
+      "rillRuntimeCandidate": true,
+      "tier": "full"
     },
     {
       "packageArch": "aarch64_cortex-a53",
@@ -77,7 +79,8 @@
         }
       ],
       "rustTarget": "aarch64-unknown-linux-musl",
-      "rillRuntimeCandidate": true
+      "rillRuntimeCandidate": true,
+      "tier": "full"
     },
     {
       "packageArch": "aarch64_cortex-a72",
@@ -90,7 +93,8 @@
         }
       ],
       "rustTarget": "aarch64-unknown-linux-musl",
-      "rillRuntimeCandidate": true
+      "rillRuntimeCandidate": true,
+      "tier": "full"
     },
     {
       "packageArch": "aarch64_cortex-a76",
@@ -103,7 +107,8 @@
         }
       ],
       "rustTarget": "aarch64-unknown-linux-musl",
-      "rillRuntimeCandidate": true
+      "rillRuntimeCandidate": true,
+      "tier": "full"
     },
     {
       "packageArch": "arm_cortex-a7_neon-vfpv4",
@@ -116,7 +121,8 @@
         }
       ],
       "rustTarget": "armv7-unknown-linux-musleabihf",
-      "rillRuntimeCandidate": true
+      "rillRuntimeCandidate": true,
+      "tier": "full"
     },
     {
       "packageArch": "mipsel_24kc",
@@ -130,7 +136,80 @@
       ],
       "rustTarget": null,
       "rillRuntimeCandidate": false,
-      "rillRuntimeReason": "The target is absent from the pinned Rustup prebuilt-target list; do not claim PM/Rill support until OpenWrt source-built Rust std and end-to-end ABI/runtime qualification are implemented."
+      "rillRuntimeReason": "The target is absent from the pinned Rustup prebuilt-target list; do not claim PM/Rill support until OpenWrt source-built Rust std and end-to-end ABI/runtime qualification are implemented.",
+      "tier": "light"
+    },
+    {
+      "packageArch": "arm_cortex-a15_neon-vfpv4",
+      "family": "armv7-hardfloat",
+      "tier": "light",
+      "targets": [
+        {
+          "target": "ipq806x",
+          "subtarget": "generic",
+          "sdkPrefix": "ipq806x-generic"
+        }
+      ],
+      "rustTarget": null,
+      "rillRuntimeCandidate": false,
+      "rillRuntimeReason": "Light tier: this architecture publishes only lightweight, non-Rust packages until Rill Runtime qualification is extended to it.",
+      "releaseSeries": [
+        "25.12"
+      ]
+    },
+    {
+      "packageArch": "arm_cortex-a9",
+      "family": "armv7-hardfloat",
+      "tier": "light",
+      "targets": [
+        {
+          "target": "bcm53xx",
+          "subtarget": "generic",
+          "sdkPrefix": "bcm53xx-generic"
+        }
+      ],
+      "rustTarget": null,
+      "rillRuntimeCandidate": false,
+      "rillRuntimeReason": "Light tier: this architecture publishes only lightweight, non-Rust packages until Rill Runtime qualification is extended to it.",
+      "releaseSeries": [
+        "25.12"
+      ]
+    },
+    {
+      "packageArch": "arm_cortex-a9_vfpv3-d16",
+      "family": "armv7-hardfloat",
+      "tier": "light",
+      "targets": [
+        {
+          "target": "mvebu",
+          "subtarget": "cortexa9",
+          "sdkPrefix": "mvebu-cortexa9"
+        }
+      ],
+      "rustTarget": null,
+      "rillRuntimeCandidate": false,
+      "rillRuntimeReason": "Light tier: this architecture publishes only lightweight, non-Rust packages until Rill Runtime qualification is extended to it.",
+      "releaseSeries": [
+        "25.12"
+      ]
+    },
+    {
+      "packageArch": "mips_24kc",
+      "family": "mips",
+      "tier": "light",
+      "targets": [
+        {
+          "target": "ath79",
+          "subtarget": "generic",
+          "sdkPrefix": "ath79-generic"
+        }
+      ],
+      "rustTarget": null,
+      "rillRuntimeCandidate": false,
+      "rillRuntimeReason": "Light tier: no qualified Rill Runtime target; publish only lightweight, non-Rust packages.",
+      "releaseSeries": [
+        "25.12"
+      ]
     }
   ],
   "packages": {
@@ -145,7 +224,11 @@
         "aarch64_cortex-a72",
         "aarch64_cortex-a76",
         "arm_cortex-a7_neon-vfpv4",
-        "mipsel_24kc"
+        "mipsel_24kc",
+        "arm_cortex-a15_neon-vfpv4",
+        "arm_cortex-a9",
+        "arm_cortex-a9_vfpv3-d16",
+        "mips_24kc"
       ],
       "rillRuntime": "optional",
       "qualificationState": "pending-current-source-build",
@@ -165,7 +248,11 @@
         "aarch64_cortex-a72",
         "aarch64_cortex-a76",
         "arm_cortex-a7_neon-vfpv4",
-        "mipsel_24kc"
+        "mipsel_24kc",
+        "arm_cortex-a15_neon-vfpv4",
+        "arm_cortex-a9",
+        "arm_cortex-a9_vfpv3-d16",
+        "mips_24kc"
       ],
       "rillRuntime": "manager-only",
       "qualificationState": "pending",
@@ -208,7 +295,11 @@
         "aarch64_cortex-a72",
         "aarch64_cortex-a76",
         "arm_cortex-a7_neon-vfpv4",
-        "mipsel_24kc"
+        "mipsel_24kc",
+        "arm_cortex-a15_neon-vfpv4",
+        "arm_cortex-a9",
+        "arm_cortex-a9_vfpv3-d16",
+        "mips_24kc"
       ],
       "qualificationState": "pending-current-source-build",
       "releaseVersions": [
@@ -227,7 +318,11 @@
         "aarch64_cortex-a72",
         "aarch64_cortex-a76",
         "arm_cortex-a7_neon-vfpv4",
-        "mipsel_24kc"
+        "mipsel_24kc",
+        "arm_cortex-a15_neon-vfpv4",
+        "arm_cortex-a9",
+        "arm_cortex-a9_vfpv3-d16",
+        "mips_24kc"
       ],
       "qualificationState": "pending-current-source-build",
       "releaseVersions": [
@@ -246,7 +341,11 @@
         "aarch64_cortex-a72",
         "aarch64_cortex-a76",
         "arm_cortex-a7_neon-vfpv4",
-        "mipsel_24kc"
+        "mipsel_24kc",
+        "arm_cortex-a15_neon-vfpv4",
+        "arm_cortex-a9",
+        "arm_cortex-a9_vfpv3-d16",
+        "mips_24kc"
       ],
       "qualificationState": "pending-current-source-build",
       "releaseVersions": [
@@ -280,7 +379,8 @@
       "packageArch": "architecture-specific",
       "architectures": [
         "x86_64",
-        "aarch64_generic"
+        "aarch64_generic",
+        "aarch64_cortex-a53"
       ],
       "releaseSeries": [
         "25.12"
@@ -298,7 +398,8 @@
       "packageArch": "all",
       "architectures": [
         "x86_64",
-        "aarch64_generic"
+        "aarch64_generic",
+        "aarch64_cortex-a53"
       ],
       "releaseSeries": [
         "25.12"
@@ -320,7 +421,11 @@
         "aarch64_cortex-a72",
         "aarch64_cortex-a76",
         "arm_cortex-a7_neon-vfpv4",
-        "mipsel_24kc"
+        "mipsel_24kc",
+        "arm_cortex-a15_neon-vfpv4",
+        "arm_cortex-a9",
+        "arm_cortex-a9_vfpv3-d16",
+        "mips_24kc"
       ],
       "qualificationState": "pending-current-source-build",
       "releaseVersions": [
@@ -2597,6 +2702,448 @@
       "target": "ramips",
       "subtarget": "mt7621",
       "packageArch": "mipsel_24kc",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-cloudflare-ip",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ipq806x",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a15_neon-vfpv4",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "cloudflare-ip-mark-exec",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ipq806x",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a15_neon-vfpv4",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-nginx-manager",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ipq806x",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a15_neon-vfpv4",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-upnp-nat-relay",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ipq806x",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a15_neon-vfpv4",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-openclash",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ipq806x",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a15_neon-vfpv4",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "rill-runtime-manager",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ipq806x",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a15_neon-vfpv4",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-cloudflare-ip",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "bcm53xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a9",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "cloudflare-ip-mark-exec",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "bcm53xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a9",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-nginx-manager",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "bcm53xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a9",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-upnp-nat-relay",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "bcm53xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a9",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-openclash",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "bcm53xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a9",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "rill-runtime-manager",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "bcm53xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a9",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-cloudflare-ip",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mvebu",
+      "subtarget": "cortexa9",
+      "packageArch": "arm_cortex-a9_vfpv3-d16",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "cloudflare-ip-mark-exec",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mvebu",
+      "subtarget": "cortexa9",
+      "packageArch": "arm_cortex-a9_vfpv3-d16",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-nginx-manager",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mvebu",
+      "subtarget": "cortexa9",
+      "packageArch": "arm_cortex-a9_vfpv3-d16",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-upnp-nat-relay",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mvebu",
+      "subtarget": "cortexa9",
+      "packageArch": "arm_cortex-a9_vfpv3-d16",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-openclash",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mvebu",
+      "subtarget": "cortexa9",
+      "packageArch": "arm_cortex-a9_vfpv3-d16",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "rill-runtime-manager",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mvebu",
+      "subtarget": "cortexa9",
+      "packageArch": "arm_cortex-a9_vfpv3-d16",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-cloudflare-ip",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ath79",
+      "subtarget": "generic",
+      "packageArch": "mips_24kc",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "cloudflare-ip-mark-exec",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ath79",
+      "subtarget": "generic",
+      "packageArch": "mips_24kc",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-nginx-manager",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ath79",
+      "subtarget": "generic",
+      "packageArch": "mips_24kc",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-upnp-nat-relay",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ath79",
+      "subtarget": "generic",
+      "packageArch": "mips_24kc",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-openclash",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ath79",
+      "subtarget": "generic",
+      "packageArch": "mips_24kc",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "rill-runtime-manager",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "ath79",
+      "subtarget": "generic",
+      "packageArch": "mips_24kc",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "mosdns",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "luci-app-mosdns",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
       "status": "pending",
       "checks": {
         "build": "pending",
