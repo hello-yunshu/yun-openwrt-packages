@@ -23,7 +23,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 25 packages · source lock `4cb90ed0` · [build 52017831469](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52017831469)
+> **Published** · 25 packages · source lock `ebd046ac` · [build 52019687727](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52019687727)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 | [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP speed tests and endpoint updates | 3.2.1 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | Relays downstream UPnP mappings upstream | 1.3.18 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | Third-party Clash / Mihomo LuCI app | 0.48.002 | 24.10 / 25.12 / 25.12 · 7 archs |
-| [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.6 | 24.10 / 25.12 / 25.12 · 6 archs |
+| [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.7 | 24.10 / 25.12 / 25.12 · 6 archs |
 | [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.10.0-r5 | 24.10 / 25.12 / 25.12 · 6 archs |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Manages Rill Runtime packages | 1.0.0 | 24.10 / 25.12 / 25.12 · 7 archs |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS routing and forwarding core | 5.3.4.1-r15 | 25.12 / 25.12 · 2 archs |
