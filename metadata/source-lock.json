@@ -244,7 +244,7 @@
     "luci-theme-vantage": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "themes/luci-theme-vantage/luci-theme-vantage",
-      "ref": "df9273f3eb515ebba3ef48d5738f81e7a750e30e",
+      "ref": "85959eef3a8d30b5521c0a6ebe95d3a2273d5a4e",
       "packageVersion": "1.4.1",
       "packageRelease": "1",
       "state": "locked",
