@@ -259,7 +259,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/out
           key: >-
-            yun-feed-pkg-v2-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/luci_i18n_version.py', 'scripts/verify_mosdns_i18n.py', 'scripts/verify_luci_i18n.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'metadata/source-lock.json', 'keys/yun-feed.rsa.pub') }}
+            yun-feed-pkg-v2-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_geo2txt_deps.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/luci_i18n_version.py', 'scripts/verify_mosdns_i18n.py', 'scripts/verify_luci_i18n.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'metadata/source-lock.json', 'keys/yun-feed.rsa.pub') }}
 
       - name: Report incremental build decision
         env:
@@ -582,6 +582,12 @@ jobs:
             python3 "$GITHUB_WORKSPACE/scripts/patch_luci_mosdns_ui.py" \
               "$(readlink -f "package/${PKG_NAME}")" --po-version "$i18n_version"
             echo "LuCI translation version: ${i18n_version}"
+          fi
+          if [ "$PKG_NAME" = "geo2txt" ]; then
+            # OpenWrt-Add 的 geo2txt recipe 没声明 libc/libgcc；SDK 单包编译
+            # （NO_DEPS=1 + CONFIG_ALL=n）会因为缺这些库的 provider 依赖拒绝打包。
+            python3 "$GITHUB_WORKSPACE/scripts/patch_geo2txt_deps.py" \
+              "$(readlink -f "package/${PKG_NAME}")/Makefile"
           fi
           # SDK Config.in defaults CONFIG_ALL=y: with ALL enabled every feed
           # package is selected and openssl-util drags in kernel/linux plus the
