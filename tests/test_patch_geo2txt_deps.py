@@ -58,6 +58,10 @@ class Geo2TxtDepsPatchTests(unittest.TestCase):
         block = text.split("define Package/geo2txt/extra_provides", 1)[1].split("endef", 1)[0]
         self.assertIn("libc.so", block)
         self.assertIn("libgcc_s.so.1", block)
+        # 宏会被 make 展开进同一行 recipe：echo 必须写在一行里，避免换行把
+        # 包起来的 shell 命令截断成语法错误。
+        recipe = [line for line in block.splitlines() if line.strip()]
+        self.assertEqual(len(recipe), 1)
         # 必须插在 install 节之前，且不改动原 install 内容
         self.assertLess(text.index("extra_provides"), text.index("define Package/geo2txt/install"))
 

@@ -26,10 +26,12 @@ import sys
 from pathlib import Path
 
 DEPENDS_LINE = "  DEPENDS:=+libc +libgcc"
+# Make expands the macro inside a single recipe line; keep it on one line
+# (like package/kernel/linux's extra_provides) so no embedded newline splits
+# the shell command.
 EXTRA_PROVIDES = """\
 define Package/geo2txt/extra_provides
-\techo "libc.so"
-\techo "libgcc_s.so.1"
+\techo "libc.so"; echo "libgcc_s.so.1";
 endef
 """
 BLOCK = re.compile(r"(?ms)^define Package/geo2txt[ \t]*$.*?^endef[ \t]*$")
