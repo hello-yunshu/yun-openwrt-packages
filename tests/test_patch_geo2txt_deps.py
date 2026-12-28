@@ -49,6 +49,18 @@ class Geo2TxtDepsPatchTests(unittest.TestCase):
         block = text.split("define Package/geo2txt", 1)[1].split("endef", 1)[0]
         self.assertIn("DEPENDS:=+libc +libgcc", block)
 
+    def test_extra_provides_block_is_added_after_package_definition(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            makefile = self._write(tmp)
+            self.assertTrue(patcher.apply(makefile))
+            text = makefile.read_text(encoding="utf-8")
+        self.assertIn("define Package/geo2txt/extra_provides", text)
+        block = text.split("define Package/geo2txt/extra_provides", 1)[1].split("endef", 1)[0]
+        self.assertIn("libc.so", block)
+        self.assertIn("libgcc_s.so.1", block)
+        # 必须插在 install 节之前，且不改动原 install 内容
+        self.assertLess(text.index("extra_provides"), text.index("define Package/geo2txt/install"))
+
     def test_second_run_is_a_noop(self):
         with tempfile.TemporaryDirectory() as tmp:
             makefile = self._write(tmp)
