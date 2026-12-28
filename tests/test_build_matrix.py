@@ -73,7 +73,7 @@ class BuildMatrixTests(unittest.TestCase):
             "luci-app-nginx-manager", "luci-app-upnp-nat-relay", "luci-app-openclash",
             "luci-app-cloudflare-ip", "luci-app-performance-manager-all", "rill-runtime-manager",
             "cloudflare-ip-mark-exec",
-            "rill-runtime", "mosdns", "luci-app-mosdns",
+            "rill-runtime", "mosdns", "luci-app-mosdns", "geo2txt",
             "kmod-tcp-bbr3", "vmlinux-btf",
             "system-addon", "flowcone", "nat6", "luci-app-flowcone",
             "bandix", "luci-app-bandix", "vc100", "luci-app-vc100",

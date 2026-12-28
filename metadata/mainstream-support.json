@@ -410,6 +410,22 @@
         "25.12.6"
       ]
     },
+    "geo2txt": {
+      "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
+      "path": "apps/luci-app-mosdns/geo2txt",
+      "packageArch": "architecture-specific",
+      "architectures": [
+        "x86_64",
+        "aarch64_generic",
+        "aarch64_cortex-a53"
+      ],
+      "releaseVersions": [
+        "25.12.6"
+      ],
+      "license": "GPL-3.0",
+      "qualificationState": "pending-current-source-build",
+      "track": "head"
+    },
     "cloudflare-ip-mark-exec": {
       "repository": "https://github.com/hello-yunshu/luci-app-cloudflare-ip.git",
       "path": "package/cloudflare-ip-mark",
@@ -522,7 +538,7 @@
       "license": "GPL-3.0-or-later",
       "languagePackage": {
         "name": "luci-i18n-flowcone-zh-cn",
-        "version": "26.348.30763~1552e1e",
+        "version": "26.362.29447~1cc2325",
         "versionSource": "luci-findrev"
       },
       "qualificationState": "pending-current-source-build",
@@ -588,7 +604,7 @@
       "license": "MIT",
       "languagePackage": {
         "name": "luci-i18n-vc100-zh-cn",
-        "version": "0.1.0.19",
+        "version": "0.1.0.20",
         "versionSource": "package-version-dot-release"
       },
       "qualificationState": "pending-current-source-build",
@@ -680,7 +696,7 @@
       "license": "GPL-3.0-or-later OFL-1.1",
       "languagePackage": {
         "name": "luci-i18n-vantage-theme-zh-cn",
-        "version": "1.4.1-r1",
+        "version": "1.5.0-r1",
         "versionSource": "package-version-release"
       },
       "qualificationState": "pending-current-source-build",
@@ -3139,6 +3155,57 @@
     },
     {
       "package": "luci-app-mosdns",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "geo2txt",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "x86",
+      "subtarget": "64",
+      "packageArch": "x86_64",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "geo2txt",
+      "openwrtVersion": "25.12.6",
+      "packageFormat": "apk",
+      "target": "armsr",
+      "subtarget": "armv8",
+      "packageArch": "aarch64_generic",
+      "status": "pending",
+      "checks": {
+        "build": "pending",
+        "dependencyResolution": "pending",
+        "signature": "pending",
+        "cleanInstall": "pending",
+        "upgrade": "pending",
+        "runtime": "pending"
+      }
+    },
+    {
+      "package": "geo2txt",
       "openwrtVersion": "25.12.6",
       "packageFormat": "apk",
       "target": "mediatek",

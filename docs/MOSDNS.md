@@ -116,5 +116,6 @@
 ## 已知限制
 
 - **其他语言的 i18n 包不在本 feed**：本 feed 只随 `luci-app-mosdns` 发布简中语言包 `luci-i18n-mosdns-zh-cn`；其他语言仍由上游 feed 提供。上游若停止维护这些语言，对应界面会退回英文。
-- **`geo2txt`、`v2ray-geoip`、`v2ray-geosite` 也不在本 feed**：它们是 `luci-app-mosdns` 的依赖，由 OpenWrt 默认 feed 满足。
+- **`geo2txt` 由本 feed 发布（25.12.6 的 x86_64 / aarch64_generic / aarch64_cortex-a53）**：它是 `luci-app-mosdns` 的硬依赖，源码取自 OpenWrt-Add 的 `apps/luci-app-mosdns/geo2txt`；OpenWrt 官方 feed 并不提供该包，OpenWrt-Add 也只发布 x86_64，所以 ARM 架构必须由本 feed 补齐，否则 `luci-app-mosdns` 无法解析依赖。
+- **`v2ray-geoip`、`v2ray-geosite` 仍由 OpenWrt 官方 feed 提供**（25.12 的 base/packages feed 各架构均有）。
 - **跨架构只做静态检查**：`aarch64_generic` 的构建没有在真实设备上跑过门禁的第 3 项。
