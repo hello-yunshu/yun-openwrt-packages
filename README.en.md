@@ -23,7 +23,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 26 packages · source lock `9cba8640` · [build 52471052128](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52471052128)
+> **Published** · 26 packages · source lock `5075e647` · [build 52529447787](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52529447787)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 | [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | Relays downstream UPnP mappings upstream | 1.3.19 | 24.10 / 25.12 / 25.12 · 11 archs |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | Third-party Clash / Mihomo LuCI app | 0.48.002 | 24.10 / 25.12 / 25.12 · 11 archs |
 | [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.7 | 24.10 / 25.12 / 25.12 · 6 archs |
-| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.10.0-r5 | 24.10 / 25.12 / 25.12 · 6 archs |
+| [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.10.0-r6 | 24.10 / 25.12 / 25.12 · 6 archs |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Manages Rill Runtime packages | 1.0.0 | 24.10 / 25.12 / 25.12 · 11 archs |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS routing and forwarding core | 5.3.4.1-r15 | 25.12 / 25.12 · 3 archs |
 | [luci-app-mosdns](https://github.com/sbwml/luci-app-mosdns) | LuCI interface for mosdns | 1.7.15.3 | 25.12 / 25.12 · 3 archs |
