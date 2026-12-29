@@ -26,7 +26,7 @@ luci-theme-aurora git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01
 luci-theme-vantage git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 1.5.1
 mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 5.3.4
 nat6 git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 1.0.0
-rill-runtime-manager git https://github.com/hello-yunshu/rill-openwrt-packages.git fe5cd767f87153daa7b61dde9a41795ab1dbadea 1.0.0
+rill-runtime-manager git https://github.com/hello-yunshu/rill-openwrt-packages.git d4a2012ecb3d0a8669a7005533c69185bd9fe90d 1.0.0
 system-addon git https://github.com/QiuSimons/OpenWrt-Add.git e534a00c8bd3ca2647422db5804732afb2b8059b 1.0
 vc100 git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 2026.12.28.062914
 vmlinux-btf git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 6.12.122
