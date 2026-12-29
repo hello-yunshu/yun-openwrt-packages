@@ -538,7 +538,7 @@
       "license": "GPL-3.0-or-later",
       "languagePackage": {
         "name": "luci-i18n-flowcone-zh-cn",
-        "version": "26.362.29447~1cc2325",
+        "version": "26.363.20628~78518fc",
         "versionSource": "luci-findrev"
       },
       "qualificationState": "pending-current-source-build",
@@ -571,7 +571,7 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-bandix-zh-cn",
-        "version": "26.300.26350~285881d-r5",
+        "version": "26.363.20628~78518fc-r5",
         "versionSource": "luci-findrev-release"
       },
       "qualificationState": "pending-current-source-build",
@@ -624,7 +624,7 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-arpbind-zh-cn",
-        "version": "26.300.26350~285881d",
+        "version": "26.363.20628~78518fc",
         "versionSource": "luci-findrev"
       },
       "qualificationState": "pending-current-source-build",
@@ -644,7 +644,7 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-ramfree-zh-cn",
-        "version": "26.300.26350~285881d",
+        "version": "26.363.20628~78518fc",
         "versionSource": "luci-findrev"
       },
       "qualificationState": "pending-current-source-build",
@@ -663,7 +663,7 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-aurora-config-zh-cn",
-        "version": "26.300.26350~285881d",
+        "version": "26.363.20628~78518fc",
         "versionSource": "luci-findrev"
       },
       "qualificationState": "pending-current-source-build",
@@ -696,7 +696,7 @@
       "license": "GPL-3.0-or-later OFL-1.1",
       "languagePackage": {
         "name": "luci-i18n-vantage-theme-zh-cn",
-        "version": "1.5.0-r1",
+        "version": "1.5.1-r1",
         "versionSource": "package-version-release"
       },
       "qualificationState": "pending-current-source-build",

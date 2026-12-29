@@ -97,7 +97,7 @@
     "vmlinux-btf": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/vmlinux-btf",
-      "ref": "8e7da0f29f83373d0b59b7b68bb1edb81ddbf2a6",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "6.12.122",
       "packageRelease": "10",
       "state": "locked",
@@ -108,9 +108,9 @@
     "system-addon": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/system-addon",
-      "ref": "e314dc0ae67e5cc669169b85bcc42f4613abbec3",
+      "ref": "e534a00c8bd3ca2647422db5804732afb2b8059b",
       "packageVersion": "1.0",
-      "packageRelease": "1",
+      "packageRelease": "2",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
@@ -119,7 +119,7 @@
     "flowcone": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/FlowCone/openwrt/flowcone",
-      "ref": "1cc2325988c8587074afff2e8c3c2f40fca5b8a7",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "0.2.11",
       "packageRelease": "1",
       "state": "locked",
@@ -131,7 +131,7 @@
     "nat6": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/FlowCone/openwrt/nat6",
-      "ref": "1cc2325988c8587074afff2e8c3c2f40fca5b8a7",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "1.0.0",
       "packageRelease": "7",
       "state": "locked",
@@ -142,18 +142,18 @@
     "luci-app-flowcone": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/FlowCone/openwrt/luci-app-flowcone",
-      "ref": "1cc2325988c8587074afff2e8c3c2f40fca5b8a7",
-      "packageVersion": "26.362.29447~1cc2325",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
+      "packageVersion": "26.363.20628~78518fc",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "26.362.29447~1cc2325"
+      "languagePackageVersion": "26.363.20628~78518fc"
     },
     "bandix": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-bandix/openwrt-bandix",
-      "ref": "52b864550e3c27a239d156984ef78b613ed95b92",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "0.12.12",
       "packageRelease": "1",
       "state": "locked",
@@ -164,19 +164,19 @@
     "luci-app-bandix": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/luci-app-bandix/luci-app-bandix",
-      "ref": "285881de166563dbcc8fb04d87bde91a8a0a3251",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "0.12.12",
       "packageRelease": "5",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "26.300.26350~285881d-r5"
+      "languagePackageVersion": "26.363.20628~78518fc-r5"
     },
     "vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/vc100",
-      "ref": "1cc2325988c8587074afff2e8c3c2f40fca5b8a7",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "2026.12.28.062914",
       "packageRelease": "1",
       "state": "locked",
@@ -187,7 +187,7 @@
     "luci-app-vc100": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/openwrt-vc100/luci-app-vc100",
-      "ref": "1cc2325988c8587074afff2e8c3c2f40fca5b8a7",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "0.1.0",
       "packageRelease": "20",
       "state": "locked",
@@ -199,41 +199,41 @@
     "luci-app-arpbind": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/luci-app-arpbind",
-      "ref": "285881de166563dbcc8fb04d87bde91a8a0a3251",
-      "packageVersion": "26.300.26350~285881d",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
+      "packageVersion": "26.363.20628~78518fc",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "26.300.26350~285881d"
+      "languagePackageVersion": "26.363.20628~78518fc"
     },
     "luci-app-ramfree": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/luci-app-ramfree",
-      "ref": "285881de166563dbcc8fb04d87bde91a8a0a3251",
-      "packageVersion": "26.300.26350~285881d",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
+      "packageVersion": "26.363.20628~78518fc",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "26.300.26350~285881d"
+      "languagePackageVersion": "26.363.20628~78518fc"
     },
     "luci-app-aurora-config": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "themes/luci-app-aurora-config",
-      "ref": "285881de166563dbcc8fb04d87bde91a8a0a3251",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "1.2.5",
       "packageRelease": "20260920",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "26.300.26350~285881d"
+      "languagePackageVersion": "26.363.20628~78518fc"
     },
     "luci-theme-aurora": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "themes/luci-theme-aurora",
-      "ref": "1819bb3d34d03a7127f9a03a882cdb256b3cfffb",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "1.4.4",
       "packageRelease": "20261209",
       "state": "locked",
@@ -244,19 +244,19 @@
     "luci-theme-vantage": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "themes/luci-theme-vantage/luci-theme-vantage",
-      "ref": "1cc2325988c8587074afff2e8c3c2f40fca5b8a7",
-      "packageVersion": "1.5.0",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
+      "packageVersion": "1.5.1",
       "packageRelease": "1",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "1.5.0-r1"
+      "languagePackageVersion": "1.5.1-r1"
     },
     "geo2txt": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "apps/luci-app-mosdns/geo2txt",
-      "ref": "c87bbae1c5f951fdcb1f9e22d27a1fc592e352b3",
+      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
       "packageVersion": "1.0.1",
       "state": "locked",
       "track": "head",
