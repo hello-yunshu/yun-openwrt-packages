@@ -23,7 +23,7 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 26 个软件包 · 源锁 `5075e647` · [构建 52529447787](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52529447787)
+> **已发布** · 26 个软件包 · 源锁 `9875da29` · [构建 52696056383](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52696056383)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
@@ -50,8 +50,8 @@
 | [luci-app-arpbind](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.363.20628~78518fc | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-ramfree](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.363.20628~78518fc | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [luci-app-aurora-config](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.2.5 | 24.10 / 25.12 / 25.12 · 1 种架构 |
-| [luci-theme-aurora](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.4.4 | 24.10 / 25.12 / 25.12 · 1 种架构 |
-| [luci-theme-vantage](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.5.1 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-theme-aurora](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.4.5 | 24.10 / 25.12 / 25.12 · 1 种架构 |
+| [luci-theme-vantage](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.5.2 | 24.10 / 25.12 / 25.12 · 1 种架构 |
 | [geo2txt](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0.1 | 24.10 / 25.12 / 25.12 · 3 种架构 |
 
 *本表随发布自动更新；完整架构与资格矩阵见 [support-matrix.json](https://hello-yunshu.github.io/yun-openwrt-packages/support-matrix.json)。*
