@@ -244,14 +244,14 @@
     "luci-theme-vantage": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
       "path": "themes/luci-theme-vantage/luci-theme-vantage",
-      "ref": "78518fcfd9f01579e297b3396154a05a138bd0ed",
-      "packageVersion": "1.5.1",
+      "ref": "a976d2314279c157b2e4393a29d5a7977d818a80",
+      "packageVersion": "1.5.2",
       "packageRelease": "1",
       "state": "locked",
       "track": "head",
       "tracking": "auto",
       "trackBranch": "master",
-      "languagePackageVersion": "1.5.1-r1"
+      "languagePackageVersion": "1.5.2-r1"
     },
     "geo2txt": {
       "repository": "https://github.com/QiuSimons/OpenWrt-Add.git",
