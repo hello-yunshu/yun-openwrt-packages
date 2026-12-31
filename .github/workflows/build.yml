@@ -246,12 +246,16 @@ jobs:
 
       # Incremental build: one cache entry per immutable build cell. The key is
       # bound to the exact upstream source commit (sourceRef), the Rill source
-      # commit for dependent packages, the SDK tag, and a hash of every input
-      # that can change a produced package (the build recipe files below). When
-      # none of those change, the compiled artifact is restored verbatim and
-      # the whole compile chain is skipped; only packages whose inputs moved
-      # are rebuilt. assemble_feed.py still re-verifies every restored cell
-      # against the immutable source lock, so a stale cache can never be
+      # commit for dependent packages, the SDK tag, a per-cell cacheFingerprint
+      # computed by build_matrix.py from only this package's lock entry, support
+      # declaration and release/architecture rows, and a hash of the shared
+      # build recipe files below. Unrelated packages being bumped elsewhere in
+      # metadata/source-lock.json or metadata/mainstream-support.json must not
+      # invalidate this cell, so neither metadata file is hashed here. When
+      # none of those inputs change, the compiled artifact is restored verbatim
+      # and the whole compile chain is skipped; only packages whose inputs
+      # moved are rebuilt. assemble_feed.py still re-verifies every restored
+      # cell against the immutable source lock, so a stale cache can never be
       # published as a different source revision.
       - name: Restore compiled package artifact
         id: pkg-cache
@@ -259,7 +263,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/out
           key: >-
-            yun-feed-pkg-v2-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_geo2txt_deps.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/luci_i18n_version.py', 'scripts/verify_mosdns_i18n.py', 'scripts/verify_luci_i18n.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'metadata/mainstream-support.json', 'metadata/source-lock.json', 'keys/yun-feed.rsa.pub') }}
+            yun-feed-pkg-v3-${{ matrix.sdkTag }}-${{ matrix.package }}-${{ matrix.packageArch }}-${{ matrix.sourceRef }}-${{ matrix.rillSourceCommit }}-${{ matrix.expectedPackageVersion }}-${{ matrix.cacheFingerprint }}-${{ hashFiles('.github/workflows/build.yml', 'scripts/update_source_lock.py', 'scripts/patch_mosdns_static.py', 'scripts/patch_geo2txt_deps.py', 'scripts/patch_luci_mosdns_ui.py', 'scripts/luci_i18n_version.py', 'scripts/verify_mosdns_i18n.py', 'scripts/verify_luci_i18n.py', 'scripts/build_matrix.py', 'scripts/assemble_feed.py', 'scripts/verify_cached_artifact.py', 'keys/yun-feed.rsa.pub') }}
 
       - name: Report incremental build decision
         env:

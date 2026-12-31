@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -101,6 +102,37 @@ def pending_source_locks(data: dict | None = None) -> list[tuple[str, str]]:
     return pending
 
 
+def cache_fingerprint(
+    source_lock: dict,
+    package: dict,
+    release: dict,
+    arch: dict,
+    rill_source_commit: str = "",
+    rill_runtime_lock: dict | None = None,
+) -> str:
+    """Return the per-build-cell fingerprint used in the package cache key.
+
+    The fingerprint covers only the inputs that define this cell: the
+    package's own source-lock entry, its support-matrix declaration, the
+    release and architecture rows it builds against, and (for packages that
+    link the Rill runtime) the Rill commit/runtime lock it depends on.
+    Folding the entire metadata/source-lock.json or mainstream-support.json
+    into every cache key invalidated every package whenever any unrelated
+    package was bumped, which forced a full matrix rebuild.
+    """
+    payload = {
+        "schema": 1,
+        "packageLock": source_lock,
+        "package": package,
+        "release": release,
+        "architecture": arch,
+        "rillSourceCommit": rill_source_commit,
+        "rillRuntimeLock": rill_runtime_lock if rill_source_commit else None,
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def expected_version(source_version: str, package: dict, release: dict) -> str:
     version = effective_package_version(source_version, package) if package.get("localRevision") else source_version
     if package.get("kernelModule"):
@@ -169,6 +201,11 @@ def generate(scope: str = "all-required", packages_filter: set[str] | None = Non
                     source_lock.get("languagePackageVersion")
                     or language_package.get("version", "")
                 )
+                rill_source_commit = (
+                    package_locks["rill-runtime-manager"].get("ref", "")
+                    if package_name in {"luci-app-cloudflare-ip", "luci-app-performance-manager-all"}
+                    else ""
+                )
                 rows.append({
                     "package": package_name,
                     "buildMode": (
@@ -202,10 +239,10 @@ def generate(scope: str = "all-required", packages_filter: set[str] | None = Non
                     "rustToolchain": bool(package.get("rustToolchain")),
                     "sdkImage": release.get("sdkImage") or f"ghcr.io/openwrt/sdk:{target['sdkPrefix']}-v{release['version']}",
                     "sdkSwap": bool(release.get("sdkSwap")),
-                    "rillSourceCommit": (
-                        package_locks["rill-runtime-manager"].get("ref", "")
-                        if package_name in {"luci-app-cloudflare-ip", "luci-app-performance-manager-all"}
-                        else ""
+                    "rillSourceCommit": rill_source_commit,
+                    "cacheFingerprint": cache_fingerprint(
+                        source_lock, package, release, arch,
+                        rill_source_commit, lock.get("rillRuntime", {}),
                     ),
                     "openwrtVersion": release["version"],
                     "packageFormat": release["packageFormat"],

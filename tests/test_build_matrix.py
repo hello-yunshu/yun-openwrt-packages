@@ -290,5 +290,108 @@ class BuildMatrixTests(unittest.TestCase):
         self.assertIn("declare repository and path", pending["luci-app-undeclared"])
 
 
+    def _generate_with_metadata(self, *, lock: dict | None = None, support: dict | None = None) -> list[dict]:
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            paths = {}
+            if lock is not None:
+                paths["lock"] = directory / "source-lock.json"
+                paths["lock"].write_text(json.dumps(lock), encoding="utf-8")
+            if support is not None:
+                paths["support"] = directory / "support.json"
+                paths["support"].write_text(json.dumps(support), encoding="utf-8")
+            originals = {}
+            for key, attr in (("lock", "SOURCE_LOCK"), ("support", "SUPPORT")):
+                if key in paths:
+                    originals[attr] = getattr(build_matrix, attr)
+                    setattr(build_matrix, attr, paths[key])
+            try:
+                return build_matrix.generate("available-only")
+            finally:
+                for attr, value in originals.items():
+                    setattr(build_matrix, attr, value)
+
+    @staticmethod
+    def _fingerprints(rows: list[dict], package: str) -> set[str]:
+        return {row["cacheFingerprint"] for row in rows if row["package"] == package}
+
+    def test_cache_fingerprint_is_stable_when_unrelated_package_is_bumped(self):
+        baseline = build_matrix.generate("available-only")
+        lock = json.loads(build_matrix.SOURCE_LOCK.read_text())
+        lock["packages"]["luci-app-nginx-manager"]["ref"] = "c" * 40
+        lock["packages"]["luci-app-nginx-manager"]["packageVersion"] = "9.9.9"
+        bumped = self._generate_with_metadata(lock=lock)
+
+        self.assertNotEqual(
+            self._fingerprints(baseline, "luci-app-nginx-manager"),
+            self._fingerprints(bumped, "luci-app-nginx-manager"),
+        )
+        for unaffected in (
+            "luci-app-upnp-nat-relay",
+            "luci-app-cloudflare-ip",
+            "luci-app-performance-manager-all",
+            "mosdns",
+        ):
+            self.assertEqual(
+                self._fingerprints(baseline, unaffected),
+                self._fingerprints(bumped, unaffected),
+                f"{unaffected} cache fingerprint must not depend on another package's lock entry",
+            )
+
+    def test_cache_fingerprint_is_stable_when_unrelated_support_entry_changes(self):
+        baseline = build_matrix.generate("available-only")
+        support = build_matrix.load_matrix()
+        support["packages"]["luci-app-nginx-manager"]["qualificationState"] = "changed-elsewhere"
+        changed = self._generate_with_metadata(support=support)
+
+        self.assertNotEqual(
+            self._fingerprints(baseline, "luci-app-nginx-manager"),
+            self._fingerprints(changed, "luci-app-nginx-manager"),
+        )
+        for unaffected in (
+            "luci-app-upnp-nat-relay",
+            "luci-app-cloudflare-ip",
+            "luci-app-performance-manager-all",
+        ):
+            self.assertEqual(
+                self._fingerprints(baseline, unaffected),
+                self._fingerprints(changed, unaffected),
+                f"{unaffected} cache fingerprint must not depend on another package's support entry",
+            )
+
+    def test_cache_fingerprint_follows_rill_runtime_dependency(self):
+        baseline = build_matrix.generate("available-only")
+        lock = json.loads(build_matrix.SOURCE_LOCK.read_text())
+        new_ref = "d" * 40
+        lock["packages"]["rill-runtime-manager"]["ref"] = new_ref
+        lock["rillRuntime"]["packageCommit"] = new_ref
+        bumped = self._generate_with_metadata(lock=lock)
+
+        for consumer in (
+            "luci-app-cloudflare-ip",
+            "luci-app-performance-manager-all",
+            "rill-runtime-manager",
+        ):
+            self.assertNotEqual(
+                self._fingerprints(baseline, consumer),
+                self._fingerprints(bumped, consumer),
+                f"{consumer} must rebuild when the Rill runtime commit moves",
+            )
+        self.assertEqual(
+            self._fingerprints(baseline, "luci-app-nginx-manager"),
+            self._fingerprints(bumped, "luci-app-nginx-manager"),
+        )
+
+    def test_workflow_package_cache_key_uses_per_cell_fingerprint(self):
+        workflow = (build_matrix.ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+        key_lines = [line for line in workflow.splitlines() if "yun-feed-pkg-" in line]
+        self.assertEqual(len(key_lines), 1)
+        key = key_lines[0]
+        self.assertIn("matrix.cacheFingerprint", key)
+        hash_expression = key[key.index("hashFiles("):]
+        self.assertNotIn("metadata/source-lock.json", hash_expression)
+        self.assertNotIn("metadata/mainstream-support.json", hash_expression)
+
+
 if __name__ == "__main__":
     unittest.main()
