@@ -23,15 +23,15 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 26 packages · source lock `d6f66801` · [build 52916344227](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52916344227)
+> **Published** · 26 packages · source lock `492ec072` · [build 52946564336](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52946564336)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
 | [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx sites, certificates, and logs | 1.9.1 | 24.10 / 25.12 / 25.12 · 11 archs |
 | [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP speed tests and endpoint updates | 3.2.2 | 24.10 / 25.12 / 25.12 · 11 archs |
-| [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | Relays downstream UPnP mappings upstream | 1.3.19 | 24.10 / 25.12 / 25.12 · 11 archs |
+| [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | Relays downstream UPnP mappings upstream | 1.3.20 | 24.10 / 25.12 / 25.12 · 11 archs |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | Third-party Clash / Mihomo LuCI app | 0.48.002 | 24.10 / 25.12 / 25.12 · 11 archs |
-| [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.7 | 24.10 / 25.12 / 25.12 · 6 archs |
+| [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | Network performance tests and transactional tuning | 1.1.8 | 24.10 / 25.12 / 25.12 · 6 archs |
 | [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Shared Rill runtime | 1.10.0-r6 | 24.10 / 25.12 / 25.12 · 6 archs |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Manages Rill Runtime packages | 1.0.0 | 24.10 / 25.12 / 25.12 · 11 archs |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS routing and forwarding core | 5.3.4.1-r15 | 25.12 / 25.12 · 3 archs |

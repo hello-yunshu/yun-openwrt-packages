@@ -23,15 +23,15 @@
 ## 软件包
 
 <!-- AUTO:START -->
-> **已发布** · 26 个软件包 · 源锁 `d6f66801` · [构建 52916344227](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52916344227)
+> **已发布** · 26 个软件包 · 源锁 `492ec072` · [构建 52946564336](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52946564336)
 
 | 软件包 | 用途 | 版本 | 覆盖范围 |
 | --- | --- | --- | --- |
 | [luci-app-nginx-manager](https://github.com/hello-yunshu/luci-app-nginx-manager) | Nginx 站点、证书与日志管理 | 1.9.1 | 24.10 / 25.12 / 25.12 · 11 种架构 |
 | [luci-app-cloudflare-ip](https://github.com/hello-yunshu/luci-app-cloudflare-ip) | Cloudflare IP 测速优选与节点更新 | 3.2.2 | 24.10 / 25.12 / 25.12 · 11 种架构 |
-| [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | 下游 UPnP 映射中继到上游 | 1.3.19 | 24.10 / 25.12 / 25.12 · 11 种架构 |
+| [luci-app-upnp-nat-relay](https://github.com/hello-yunshu/luci-app-upnp-nat-relay) | 下游 UPnP 映射中继到上游 | 1.3.20 | 24.10 / 25.12 / 25.12 · 11 种架构 |
 | [luci-app-openclash](https://github.com/vernesong/OpenClash) | 第三方 Clash / Mihomo LuCI 插件 | 0.48.002 | 24.10 / 25.12 / 25.12 · 11 种架构 |
-| [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | 网络性能测试与事务式调优 | 1.1.7 | 24.10 / 25.12 / 25.12 · 6 种架构 |
+| [luci-app-performance-manager-all](https://github.com/hello-yunshu/luci-app-performance-manager) | 网络性能测试与事务式调优 | 1.1.8 | 24.10 / 25.12 / 25.12 · 6 种架构 |
 | [rill-runtime](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill 通用运行时 | 1.10.0-r6 | 24.10 / 25.12 / 25.12 · 6 种架构 |
 | [rill-runtime-manager](https://github.com/hello-yunshu/rill-openwrt-packages) | Rill Runtime 软件包管理 | 1.0.0 | 24.10 / 25.12 / 25.12 · 11 种架构 |
 | [mosdns](https://github.com/sbwml/luci-app-mosdns) | DNS 分流与转发核心 | 5.3.4.1-r15 | 25.12 / 25.12 · 3 种架构 |
