@@ -9,9 +9,9 @@ bandix git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b339
 cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 8f179988f7b95bd2144cc83d84ed89b626e77f82 3.2.2
 flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 0.2.11
 geo2txt git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 1.0.1
-kmod-tcp-bbr3 git https://github.com/QiuSimons/OpenWrt-Add.git 9cd4683f2e33ac9323fb0ae9051473168ac9aa2e 1.0.0
+kmod-tcp-bbr3 git https://github.com/QiuSimons/OpenWrt-Add.git 09eb5a94e5ab6ca1ced8e7603061cc747131460d 1.0.0
 luci-app-arpbind git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 26.363.20628~78518fc
-luci-app-aurora-config git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 1.2.5
+luci-app-aurora-config git https://github.com/QiuSimons/OpenWrt-Add.git 24a57997bdc149e9dca7ecc69a08fe4aa4fbfffe 1.2.6
 luci-app-bandix git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 0.12.12
 luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 8f179988f7b95bd2144cc83d84ed89b626e77f82 3.2.2
 luci-app-flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 26.363.20628~78518fc
@@ -22,7 +22,7 @@ luci-app-performance-manager-all git https://github.com/hello-yunshu/luci-app-pe
 luci-app-ramfree git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 26.363.20628~78518fc
 luci-app-upnp-nat-relay git https://github.com/hello-yunshu/luci-app-upnp-nat-relay.git 6bb6555b3ee623ddf14a94ae289da3816cb5e02b 1.3.20
 luci-app-vc100 git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 0.1.0
-luci-theme-aurora git https://github.com/QiuSimons/OpenWrt-Add.git 04831cdf735216d593ed6edd812f7e872dcb470c 1.4.5
+luci-theme-aurora git https://github.com/QiuSimons/OpenWrt-Add.git 24a57997bdc149e9dca7ecc69a08fe4aa4fbfffe 1.4.7
 luci-theme-vantage git https://github.com/QiuSimons/OpenWrt-Add.git 1f0a89d4c81a41880b2c5e86d0db260333d261ae 1.5.2
 mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 5.3.4
 nat6 git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 1.0.0

@@ -663,7 +663,7 @@
       "license": "Apache-2.0",
       "languagePackage": {
         "name": "luci-i18n-aurora-config-zh-cn",
-        "version": "26.363.20628~78518fc",
+        "version": "27.001.05280~24a5799",
         "versionSource": "luci-findrev"
       },
       "qualificationState": "pending-current-source-build",
