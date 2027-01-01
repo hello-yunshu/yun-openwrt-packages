@@ -23,7 +23,7 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 ## Packages
 
 <!-- AUTO:START -->
-> **Published** · 26 packages · source lock `492ec072` · [build 52946564336](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/52946564336)
+> **Published** · 26 packages · source lock `a08882c9` · [build 53103979560](https://github.com/hello-yunshu/yun-openwrt-packages/actions/runs/53103979560)
 
 | Package | Purpose | Version | Coverage |
 | --- | --- | --- | --- |
@@ -49,8 +49,8 @@ Paths are relative to the [feed site](https://hello-yunshu.github.io/yun-openwrt
 | [luci-app-vc100](https://github.com/QiuSimons/OpenWrt-Add) | — | 0.1.0 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-arpbind](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.363.20628~78518fc | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-app-ramfree](https://github.com/QiuSimons/OpenWrt-Add) | — | 26.363.20628~78518fc | 24.10 / 25.12 / 25.12 · 1 archs |
-| [luci-app-aurora-config](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.2.5 | 24.10 / 25.12 / 25.12 · 1 archs |
-| [luci-theme-aurora](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.4.5 | 24.10 / 25.12 / 25.12 · 1 archs |
+| [luci-app-aurora-config](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.2.6 | 24.10 / 25.12 / 25.12 · 1 archs |
+| [luci-theme-aurora](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.4.7 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [luci-theme-vantage](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.5.2 | 24.10 / 25.12 / 25.12 · 1 archs |
 | [geo2txt](https://github.com/QiuSimons/OpenWrt-Add) | — | 1.0.1 | 24.10 / 25.12 / 25.12 · 3 archs |
 
