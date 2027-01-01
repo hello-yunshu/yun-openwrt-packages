@@ -6,17 +6,17 @@
 # 格式：<包名> <来源类型> <仓库 URL> <commit SHA> <packageVersion>
 
 bandix git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 0.12.12
-cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 8f179988f7b95bd2144cc83d84ed89b626e77f82 3.2.2
+cloudflare-ip-mark-exec git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 097938f56bfe612fa30f713138ebe61e25eedcb6 3.2.2
 flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 0.2.11
 geo2txt git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 1.0.1
-kmod-tcp-bbr3 git https://github.com/QiuSimons/OpenWrt-Add.git 09eb5a94e5ab6ca1ced8e7603061cc747131460d 1.0.0
+kmod-tcp-bbr3 git https://github.com/QiuSimons/OpenWrt-Add.git 31868ea3e93a3a93747619781861568ad41b2a6c 1.0.0
 luci-app-arpbind git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 26.363.20628~78518fc
 luci-app-aurora-config git https://github.com/QiuSimons/OpenWrt-Add.git 24a57997bdc149e9dca7ecc69a08fe4aa4fbfffe 1.2.6
 luci-app-bandix git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 0.12.12
-luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 8f179988f7b95bd2144cc83d84ed89b626e77f82 3.2.2
+luci-app-cloudflare-ip git https://github.com/hello-yunshu/luci-app-cloudflare-ip.git 097938f56bfe612fa30f713138ebe61e25eedcb6 3.2.2
 luci-app-flowcone git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 26.363.20628~78518fc
 luci-app-mosdns git https://github.com/sbwml/luci-app-mosdns.git dbdd91ab8ac8b079b6a3ca1a48d99e970d17111b 1.7.15
-luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git e2a34fb5b33e2ef6a17379c9d94c3e1890818f19 1.9.1
+luci-app-nginx-manager git https://github.com/hello-yunshu/luci-app-nginx-manager.git 512f5ff2bf35434c008a34f24224a02b08c65a9c 1.9.1
 luci-app-openclash git https://github.com/vernesong/OpenClash.git e553e82e01c697aefbe1555261a503f425e00ccd 0.48.002
 luci-app-performance-manager-all git https://github.com/hello-yunshu/luci-app-performance-manager.git 5e83ff289745348d80a5dc40df324c5bdddbe78d 1.1.8
 luci-app-ramfree git https://github.com/QiuSimons/OpenWrt-Add.git 78518fcfd9f01579e297b3396154a05a138bd0ed 26.363.20628~78518fc
